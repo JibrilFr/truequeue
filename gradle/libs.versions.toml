@@ -3,6 +3,8 @@ morphe-patcher = "2.9.2"
 #noinspection GradleDependency
 smali = "a68ae1212f"
 gson = "2.15.0"
+junit = "4.13.2"
+annotation = "1.11.0"
 animalsniffer = "2.0.1"
 gummy-bears = "0.16.0"
 ktlint-plugin = "15.0.1"
@@ -13,6 +15,8 @@ android-api-signature = { module = "com.toasttab.android:gummy-bears-api-26", ve
 # Gradle plugins adds the dependency during build, this declaration is here only for dependabot to provide updates.
 #noinspection UnusedVersionCatalogEntry
 morphe-patcher = { module = "io.github.morpheapp:morphe-patcher", version.ref = "morphe-patcher" }
+annotation = { module = "androidx.annotation:annotation", version.ref = "annotation" }
+junit = { module = "junit:junit", version.ref = "junit" }
 
 [plugins]
 animalsniffer = { id = "ru.vyarus.animalsniffer", version.ref = "animalsniffer" }

@@ -1,0 +1,281 @@
+package io.github.jibrilfr.truequeue.patches.queue
+
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.opcode
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.addPatchInterface
+import app.morphe.patcher.util.cloneParameters
+import app.morphe.patcher.util.findInstructionIndicesReversedOrThrow
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import io.github.jibrilfr.truequeue.patches.shared.Constants.COMPATIBILITY_YOUTUBE_MUSIC
+import io.github.jibrilfr.truequeue.patches.shared.EXTENSION
+import io.github.jibrilfr.truequeue.patches.shared.extensionPatch
+import io.github.jibrilfr.truequeue.patches.shared.invoke
+import io.github.jibrilfr.truequeue.patches.shared.wrap
+
+private const val KEEPER = "$EXTENSION/queue/QueueKeeper;"
+private const val QUEUE_ACCESS = "$EXTENSION/queue/QueueAccess;"
+private const val QUEUE_SAVER = "$EXTENSION/queue/QueueSaver;"
+private const val QUEUE_LISTENER = "$EXTENSION/queue/QueueListener;"
+private const val PLAYING_LISTENER = "$EXTENSION/queue/PlayingListener;"
+
+@Suppress("unused")
+val personalQueuePatch = patch(
+    name = "Personal queue",
+    description = "Plays the songs you add to the queue right after the current one and in the order you added them, " +
+        "before the rest of the playlist. They stay when you start another playlist or turn on shuffle.",
+) {
+    compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC)
+
+    dependsOn(extensionPatch)
+
+    execute {
+        addQueueAccess()
+        addListeners()
+        hookUserActions()
+        hookSaving()
+        hookRestoration()
+        QueueEditorConstructorFingerprint.method.callAtEnd("$KEEPER->created($QUEUE_ACCESS)V")
+    }
+}
+
+/** Lets the extension read and change the queue. */
+private fun addQueueAccess() {
+    val editor = mutableClassDefBy(EnqueueFingerprint.originalClassDef)
+    val store = editor.fields.single { it.type == QueueStoreFingerprint.originalClassDef.type }
+
+    val items = QueueItemsFingerprint.originalMethod
+    editor.addPatchInterface(
+        QUEUE_ACCESS,
+        "truequeue_items",
+        """
+            iget-object v0, p0, $store
+            ${items.invoke} { v0, p1 }, $items
+            move-result-object v0
+            invoke-interface { v0 }, Ljava/util/List;->toArray()[Ljava/lang/Object;
+            move-result-object v0
+            return-object v0
+        """,
+    )
+
+    val playingIndex = PlayingIndexFingerprint.originalMethod
+    editor.addPatchInterface(
+        QUEUE_ACCESS,
+        "truequeue_current",
+        """
+            iget-object v0, p0, $store
+            ${playingIndex.invoke} { v0 }, $playingIndex
+            move-result v0
+            return v0
+        """,
+    )
+
+    val mode = QueueModeFingerprint.originalMethod
+    val localMode = LocalModeFingerprint.instructionMatches.last().fieldReference
+    editor.addPatchInterface(
+        QUEUE_ACCESS,
+        "truequeue_isLocal",
+        """
+            iget-object v0, p0, $store
+            ${mode.invoke} { v0 }, $mode
+            move-result-object v0
+            sget-object v1, $localMode
+            if-ne v0, v1, :other_device
+            const/4 v0, 0x1
+            return v0
+            :other_device
+            const/4 v0, 0x0
+            return v0
+        """,
+    )
+
+    val id = ItemIdFingerprint.originalMethod
+    editor.addPatchInterface(
+        QUEUE_ACCESS,
+        "truequeue_id",
+        """
+            check-cast p1, ${id.definingClass}
+            invoke-interface { p1 }, $id
+            move-result-wide v0
+            return-wide v0
+        """,
+    )
+
+    val videoId = ItemVideoIdFingerprint.originalMethod
+    editor.addPatchInterface(
+        QUEUE_ACCESS,
+        "truequeue_videoId",
+        """
+            check-cast p1, ${videoId.definingClass}
+            invoke-interface { p1 }, $videoId
+            move-result-object v0
+            return-object v0
+        """,
+    )
+
+    val list = QueueListFingerprint.originalMethod
+    val getQueue = """
+        iget-object v0, p0, $store
+        const/4 v1, 0x0
+        ${list.invoke} { v0, v1 }, $list
+        move-result-object v0
+    """
+    editor.addPatchInterface(
+        QUEUE_ACCESS,
+        "truequeue_move",
+        """
+            $getQueue
+            invoke-interface { v0, p1, p2 }, ${QueueListMoveFingerprint.originalMethod}
+            return-void
+        """,
+    )
+    editor.addPatchInterface(
+        QUEUE_ACCESS,
+        "truequeue_insert",
+        """
+            $getQueue
+            invoke-interface { v0, p1, p2 }, ${QueueListAddAllFingerprint.originalMethod}
+            return-void
+        """,
+    )
+
+    editor.addPatchInterface(
+        QUEUE_ACCESS,
+        "truequeue_remove",
+        """
+            iget-object v0, p0, $store
+            ${list.invoke} { v0, p1 }, $list
+            move-result-object v0
+            invoke-interface { v0, p2 }, ${QueueListRemoveFingerprint.originalMethod}
+            return-void
+        """,
+    )
+
+    // The list that is shown has the same method as the one it shows, and is the one that can be recognized.
+    val addQueueListener = ShownListAddListenerFingerprint.originalMethod
+    val queueListener = addQueueListener.parameterTypes.single()
+    val addPlayingListener = AddPlayingListenerFingerprint.originalMethod
+    editor.addPatchInterface(
+        QUEUE_ACCESS,
+        "truequeue_listen",
+        """
+            $getQueue
+            check-cast p1, $queueListener
+            invoke-interface { v0, p1 }, ${list.returnType}->${addQueueListener.name}($queueListener)V
+            iget-object v0, p0, $store
+            check-cast p2, ${addPlayingListener.parameterTypes.single()}
+            ${addPlayingListener.invoke} { v0, p2 }, $addPlayingListener
+            return-void
+        """,
+    )
+}
+
+/** Makes the listeners of the extension implement the interfaces of the app. */
+private fun addListeners() {
+    mapOf(
+        QUEUE_LISTENER to ShownListAddListenerFingerprint.originalMethod,
+        PLAYING_LISTENER to AddPlayingListenerFingerprint.originalMethod,
+    ).forEach { (listener, addListener) ->
+        val type = addListener.parameterTypes.single().toString()
+        classDefBy(type).methods.filter { AccessFlags.ABSTRACT.isSet(it.accessFlags) }.forEach { method ->
+            mutableClassDefBy(listener).addPatchInterface(
+                type,
+                method.name,
+                """
+                    invoke-static { }, $KEEPER->changed()V
+                    return-void
+                """,
+                method.parameterTypes.map { it.toString() },
+            )
+        }
+    }
+}
+
+/** Tells the extension what the user adds, removes and drags. */
+private fun hookUserActions() {
+    val position = positionField()
+    EnqueueSuccessFingerprint.originalMethod.wrap("truequeue_enqueueSuccess") { callOriginal ->
+        """
+            invoke-static { }, $KEEPER->beforeAdding()V
+            $callOriginal
+            iget-object v0, p0, $position
+            invoke-static { v0 }, $KEEPER->afterAdding(Ljava/lang/Enum;)V
+            return-void
+        """
+    }
+
+    MoveInsteadOfEnqueueFingerprint.originalMethod.wrap("truequeue_moveInsteadOfEnqueue") { callOriginal ->
+        """
+            $callOriginal
+            move-result v0
+            invoke-static { v0, p2 }, $KEEPER->afterMovingInstead(ZLjava/lang/Enum;)V
+            return v0
+        """
+    }
+
+    RemoveFingerprint.originalMethod.wrap("truequeue_remove") { callOriginal ->
+        """
+            invoke-static { p1 }, $KEEPER->removed(Ljava/lang/Object;)V
+            $callOriginal
+            return-void
+        """
+    }
+
+    DismissFingerprint.method.addInstructions(0, "invoke-static { }, $KEEPER->dismissed()V")
+
+    // Which of the two lists is shown.
+    val shownList = ShownListFingerprint.originalClassDef.fields.single { it.type == "I" }
+    DropFingerprint.originalMethod.wrap("truequeue_drop") { callOriginal ->
+        """
+            $callOriginal
+            iget v0, p0, $shownList
+            invoke-static { v0, p2 }, $KEEPER->dragged(II)V
+            return-void
+        """
+    }
+}
+
+/** Lets the extension save the queue as soon as the songs of the user change. */
+private fun hookSaving() {
+    val save = SaveQueueFingerprint.originalMethod
+    val constructor = SaveQueueConstructorFingerprint.originalMethod
+    QueueSaverConstructorFingerprint.classDef.addPatchInterface(
+        QUEUE_SAVER,
+        "truequeue_save",
+        """
+            new-instance v0, ${save.definingClass}
+            invoke-direct { v0, p0 }, $constructor
+            const/4 v1, 0x0
+            ${save.invoke} { v0, v1 }, $save
+            return-void
+        """,
+    )
+    QueueSaverConstructorFingerprint.method.callAtEnd("$KEEPER->saverCreated($QUEUE_SAVER)V")
+}
+
+/** The queue of the server does not have the songs of the user in their order. */
+private fun hookRestoration() {
+    val savedAt = RestoreQueueFingerprint.instructionMatches.first()
+    val register = savedAt.getInstruction<TwoRegisterInstruction>().registerA
+    RestoreQueueFingerprint.method.addInstructions(
+        savedAt.index + 1,
+        """
+            invoke-static { v$register, v${register + 1} }, $KEEPER->savedQueueTime(J)J
+            move-result-wide v$register
+        """,
+    )
+}
+
+/** Calls a static method with the created object at the end of this constructor. */
+private fun MutableMethod.callAtEnd(method: String) {
+    // The parameters are cloned, so p0 is still the created object at the end.
+    val constructor = cloneParameters()
+    constructor.findInstructionIndicesReversedOrThrow(opcode(Opcode.RETURN_VOID)).forEach { index ->
+        constructor.addInstructions(index, "invoke-static { p0 }, $method")
+    }
+}
