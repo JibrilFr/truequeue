@@ -2,28 +2,43 @@ package io.github.jibrilfr.truequeue.extension.queue;
 
 import static org.junit.Assert.assertEquals;
 
+import io.github.jibrilfr.truequeue.extension.queue.SavedQueue.Found;
+
 import org.junit.Test;
 
 import java.util.List;
 
 public class SavedQueueTest {
 
+    private static final List<String> SAVED = List.of("a", "b");
+
     @Test
     public void theSongsOfTheUserAreFoundAgain() {
-        assertEquals(2, SavedQueue.countRestored(List.of("a", "b"), List.of("a", "b", "p", "q")));
-        assertEquals(2, SavedQueue.countRestored(List.of("a", "b"), List.of("a", "b")));
+        assertEquals(new Found(2, List.of()), SavedQueue.find(SAVED, "p", List.of("a", "b", "q")));
+        assertEquals(new Found(2, List.of()), SavedQueue.find(SAVED, "p", List.of("a", "b")));
     }
 
     @Test
-    public void aSongThatStartedInTheMeantimeIsSkipped() {
-        assertEquals(1, SavedQueue.countRestored(List.of("a", "b"), List.of("b", "p", "q")));
+    public void songsThatStartedInTheMeantimeAreSkipped() {
+        assertEquals(new Found(1, List.of()), SavedQueue.find(SAVED, "a", List.of("b", "p", "q")));
+        assertEquals(new Found(0, List.of()), SavedQueue.find(SAVED, "b", List.of("p", "q")));
+        assertEquals(new Found(0, List.of("b")), SavedQueue.find(SAVED, "a", List.of("p", "q")));
     }
 
     @Test
-    public void anotherQueueRestoresNothing() {
-        assertEquals(0, SavedQueue.countRestored(List.of("a", "b"), List.of("p", "a", "b")));
-        assertEquals(0, SavedQueue.countRestored(List.of("a", "b"), List.of("a", "p")));
-        assertEquals(0, SavedQueue.countRestored(List.of("a"), List.of()));
-        assertEquals(0, SavedQueue.countRestored(List.of(), List.of("a")));
+    public void theLastChangesAreAddedAgain() {
+        assertEquals(new Found(1, List.of("b")), SavedQueue.find(SAVED, "p", List.of("a", "q")));
+        assertEquals(new Found(1, List.of("b")), SavedQueue.find(SAVED, "p", List.of("a")));
+    }
+
+    @Test
+    public void theSongsAreAddedToAnotherPlaylist() {
+        assertEquals(new Found(0, SAVED), SavedQueue.find(SAVED, "p", List.of("q", "r")));
+        assertEquals(new Found(0, SAVED), SavedQueue.find(SAVED, "p", List.of()));
+    }
+
+    @Test
+    public void anEmptyQueueRestoresNothing() {
+        assertEquals(new Found(0, List.of()), SavedQueue.find(List.of(), "p", List.of("a")));
     }
 }

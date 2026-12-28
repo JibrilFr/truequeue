@@ -48,7 +48,9 @@ public final class SwipeGesture {
                     cancel();
                     startX = event.getRawX();
                     startY = event.getRawY();
-                    candidate = SongRowFinder.find(activity.getWindow().getDecorView(), startX, startY);
+                    // The views know their place in the window, which is not the one on the screen when it is split.
+                    candidate = SongRowFinder.find(
+                            activity.getWindow().getDecorView(), event.getX(), event.getY());
                     yield false;
                 }
                 case MotionEvent.ACTION_MOVE -> onMove(activity, event);

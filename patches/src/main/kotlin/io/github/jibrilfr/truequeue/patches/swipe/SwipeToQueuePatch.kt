@@ -5,6 +5,9 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.addPatchInterface
 import io.github.jibrilfr.truequeue.patches.shared.Constants.COMPATIBILITY_YOUTUBE_MUSIC
 import io.github.jibrilfr.truequeue.patches.shared.EXTENSION
+import io.github.jibrilfr.truequeue.patches.shared.RunCommandFingerprint
+import io.github.jibrilfr.truequeue.patches.shared.commandType
+import io.github.jibrilfr.truequeue.patches.shared.parseCommand
 import io.github.jibrilfr.truequeue.patches.shared.settingsPatch
 import io.github.jibrilfr.truequeue.patches.shared.showSetting
 
@@ -44,19 +47,12 @@ val swipeToQueuePatch = patch(
 /** Lets the extension run a command. */
 private fun addCommandRouter() {
     val run = RunCommandFingerprint.originalMethod
-    val emptyCommand = EmptyCommandFingerprint.instructionMatches.single().fieldReference
-    val registry = "Lcom/google/protobuf/ExtensionRegistryLite;"
 
     RunCommandFingerprint.classDef.addPatchInterface(
         COMMAND_ROUTER,
         "truequeue_run",
         """
-            sget-object v0, $emptyCommand
-            invoke-static { }, $registry->getGeneratedRegistry()$registry
-            move-result-object v1
-            invoke-static { v0, p1, v1 }, ${ParseMessageFingerprint.originalMethod}
-            move-result-object v0
-            check-cast v0, ${commandType()}
+            ${parseCommand()}
             new-instance v1, Ljava/util/HashMap;
             invoke-direct { v1 }, Ljava/util/HashMap;-><init>()V
             invoke-virtual { p0, v0, v1 }, $run

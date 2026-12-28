@@ -21,7 +21,9 @@ final class SavedQueue {
     /** Not used in the id of a song. */
     private static final String SEPARATOR = ",";
 
-    private static List<String> lastSaved = List.of();
+    /** Null until the songs are read or saved. */
+    @Nullable
+    private static List<String> lastSaved;
 
     private SavedQueue() {
     }
@@ -52,16 +54,38 @@ final class SavedQueue {
     }
 
     /**
-     * @param saved The songs of the user when the app closed.
-     * @param next  The songs after the playing one now.
-     * @return How many of the next songs are the user's. If the first saved song is now playing, or was played, the ones
-     * after it are looked for.
+     * What is left of the saved songs in the queue of the app.
+     *
+     * @param count   How many songs after the playing one are the user's.
+     * @param missing The songs that have to be added again.
      */
-    static int countRestored(List<String> saved, List<String> next) {
+    record Found(int count, List<String> missing) {
+    }
+
+    /**
+     * The app can open with the queue it had, with one that lacks the last changes, or with another playlist if the user
+     * was quick to start one.
+     *
+     * @param saved   The songs of the user when the app closed.
+     * @param playing The playing song now.
+     * @param next    The songs after it.
+     */
+    static Found find(List<String> saved, String playing, List<String> next) {
+        int first = 0;
+        int count = 0;
+        // The first songs may have played since they were saved.
         for (int skipped = 0; skipped < saved.size(); skipped++) {
-            List<String> rest = saved.subList(skipped, saved.size());
-            if (rest.size() <= next.size() && rest.equals(next.subList(0, rest.size()))) return rest.size();
+            int same = 0;
+            while (skipped + same < saved.size() && same < next.size()
+                    && saved.get(skipped + same).equals(next.get(same))) {
+                same++;
+            }
+            if (same > count) {
+                first = skipped;
+                count = same;
+            }
         }
-        return 0;
+        if (count == 0) first = saved.indexOf(playing) + 1;
+        return new Found(count, saved.subList(first + count, saved.size()));
     }
 }

@@ -4,8 +4,10 @@ import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -33,6 +35,8 @@ public final class PersonalQueue {
     }
 
     private final List<Long> ids = new ArrayList<>();
+    /** The request that brought each entry added at the end. */
+    private final Map<Long, Long> requests = new HashMap<>();
     /** The playing entry, if it left the user's queue because it started. */
     @Nullable
     private Long started;
@@ -66,6 +70,19 @@ public final class PersonalQueue {
     /** Adds entries after the last one of the user, as "Add to queue" does. */
     public void addLast(Collection<Long> added) {
         insert(ids.size(), added);
+    }
+
+    /**
+     * Same as above, when the server can answer to several requests in another order than the one of the user.
+     *
+     * @param request A number that grows with each request. The entries go before the ones of later requests.
+     */
+    public void addLast(Collection<Long> added, long request) {
+        int index = ids.size();
+        while (index > 0 && requests.getOrDefault(ids.get(index - 1), Long.MIN_VALUE) > request) index--;
+        insert(index, added);
+        for (Long id : added) requests.put(id, request);
+        requests.keySet().retainAll(new HashSet<>(ids));
     }
 
     /** Adds entries before the first one of the user, as "Play next" does. */
@@ -112,6 +129,21 @@ public final class PersonalQueue {
         if (index < 0) return;
         ids.subList(0, index + 1).clear();
         started = id;
+    }
+
+    /**
+     * Follows a list that is not put in order, because another device plays it. The entries that already played there, or
+     * that are gone, leave.
+     *
+     * @param list    The entries of the app.
+     * @param current The index of the playing entry.
+     */
+    public void follow(List<Long> list, int current) {
+        List<Long> next = new ArrayList<>(list.subList(current + 1, list.size()));
+        playing(list.get(current), next.isEmpty() ? null : next.get(0));
+        next.retainAll(new HashSet<>(ids));
+        ids.clear();
+        ids.addAll(next);
     }
 
     /**

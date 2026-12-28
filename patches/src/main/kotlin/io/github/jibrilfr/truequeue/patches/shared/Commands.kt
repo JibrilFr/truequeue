@@ -6,7 +6,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  */
 
-package io.github.jibrilfr.truequeue.patches.swipe
+package io.github.jibrilfr.truequeue.patches.shared
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.StringComparisonType
@@ -15,7 +15,6 @@ import app.morphe.patcher.methodCall
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import io.github.jibrilfr.truequeue.patches.shared.supertypes
 
 /** Runs the command of what the user tapped. Every tap of the app goes through it. */
 internal object RunCommandFingerprint : Fingerprint(
@@ -30,7 +29,7 @@ internal object RunCommandFingerprint : Fingerprint(
 internal fun commandType() = RunCommandFingerprint.originalMethod.parameterTypes.first().toString()
 
 /** Every message creates an empty one of its class, which is needed to read others. */
-internal object EmptyCommandFingerprint : Fingerprint(
+private object EmptyCommandFingerprint : Fingerprint(
     definingClass = { commandType() },
     name = "<clinit>",
     filters = listOf(
@@ -39,7 +38,7 @@ internal object EmptyCommandFingerprint : Fingerprint(
 )
 
 /** Reads a message of any class. Other patches can add their own copy of the library of the messages. */
-internal object ParseMessageFingerprint : Fingerprint(
+private object ParseMessageFingerprint : Fingerprint(
     name = "parseFrom",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     parameters = listOf("L", "[B", "Lcom/google/protobuf/ExtensionRegistryLite;"),
@@ -49,10 +48,16 @@ internal object ParseMessageFingerprint : Fingerprint(
     },
 )
 
-/** The main screen of the app receives a touch before its views. */
-internal object TouchScreenFingerprint : Fingerprint(
-    definingClass = "Lcom/google/android/apps/youtube/music/activities/MusicActivity;",
-    name = "dispatchTouchEvent",
-    parameters = listOf("Landroid/view/MotionEvent;"),
-    returnType = "Z",
-)
+/** Reads a command from the array of bytes in p1. It ends in v0, and v1 is used too. */
+internal fun parseCommand(): String {
+    val emptyCommand = EmptyCommandFingerprint.instructionMatches.single().fieldReference
+    val registry = "Lcom/google/protobuf/ExtensionRegistryLite;"
+    return """
+        sget-object v0, $emptyCommand
+        invoke-static { }, $registry->getGeneratedRegistry()$registry
+        move-result-object v1
+        invoke-static { v0, p1, v1 }, ${ParseMessageFingerprint.originalMethod}
+        move-result-object v0
+        check-cast v0, ${commandType()}
+    """
+}

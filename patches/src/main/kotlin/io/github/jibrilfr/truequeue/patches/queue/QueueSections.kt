@@ -103,7 +103,7 @@ private fun followDrags() {
         """
             $callOriginal
             iget v0, p0, ${shownListField()}
-            invoke-static { v0, p0, p2 }, $KEEPER->dragging(I${SHOWN_LIST}I)V
+            invoke-static { v0, p0, p1, p2 }, $KEEPER->dragging(I${SHOWN_LIST}II)V
             return-void
         """
     }

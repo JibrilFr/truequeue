@@ -1,5 +1,6 @@
 package io.github.jibrilfr.truequeue.extension.swipe;
 
+import android.os.Looper;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 
@@ -7,6 +8,8 @@ import androidx.annotation.Nullable;
 
 import io.github.jibrilfr.truequeue.extension.app.AppResources;
 import io.github.jibrilfr.truequeue.extension.app.Log;
+import io.github.jibrilfr.truequeue.extension.commands.QueueCommands;
+import io.github.jibrilfr.truequeue.extension.commands.QueueCommands.Song;
 
 /**
  * Finds which song a row shows, by asking the app what a tap on the row does without letting it happen.
@@ -16,7 +19,7 @@ import io.github.jibrilfr.truequeue.extension.app.Log;
 @SuppressWarnings("unused")
 public final class SwipedSong {
 
-    private final String videoId;
+    private final Song song;
     private final CommandRouter router;
 
     /** If the commands are read instead of being run. */
@@ -24,8 +27,8 @@ public final class SwipedSong {
     @Nullable
     private static SwipedSong found;
 
-    private SwipedSong(String videoId, CommandRouter router) {
-        this.videoId = videoId;
+    private SwipedSong(Song song, CommandRouter router) {
+        this.song = song;
         this.router = router;
     }
 
@@ -35,19 +38,19 @@ public final class SwipedSong {
      * @return If the command must not run.
      */
     public static boolean isReading(CommandRouter router, byte[] command) {
-        if (!reading) return false;
+        if (!isReading()) return false;
         try {
-            String videoId = QueueCommands.songOf(command);
-            if (videoId != null && found == null) found = new SwipedSong(videoId, router);
+            Song song = QueueCommands.songOf(command);
+            if (song != null && found == null) found = new SwipedSong(song, router);
         } catch (Exception ex) {
             Log.error("isReading failed", ex);
         }
         return true;
     }
 
-    /** Hook: avoids preparing the command when it is not needed. */
+    /** Hook: avoids preparing the command when it is not needed. The app can run others at the same time on other threads. */
     public static boolean isReading() {
-        return reading;
+        return reading && Looper.getMainLooper().isCurrentThread();
     }
 
     /** @return The song of a row, or null if a tap on the row does something else than playing a song. */
@@ -81,6 +84,6 @@ public final class SwipedSong {
     }
 
     void addToQueue() {
-        router.truequeue_run(QueueCommands.addToQueue(videoId));
+        router.truequeue_run(QueueCommands.addToQueue(song));
     }
 }

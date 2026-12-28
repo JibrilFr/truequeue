@@ -186,6 +186,33 @@ public class PersonalQueueTest {
     }
 
     @Test
+    public void songsKeepTheOrderOfTheUserWhenTheServerAnswersInAnotherOne() {
+        queue.addLast(List.of(C), 3);
+        queue.addLast(List.of(A), 1);
+        queue.addLast(List.of(B), 2);
+        assertEquals(List.of(A, B, C), queue.ids());
+
+        // An album keeps its own order, and a song that comes back is not moved by its old request.
+        queue.playing(A, B);
+        queue.playing(P, A);
+        queue.addLast(List.of(R, S), 4);
+        assertEquals(List.of(A, B, C, R, S), queue.ids());
+    }
+
+    @Test
+    public void whatPlaysOrIsRemovedOnAnotherDeviceLeaves() {
+        queue.addLast(List.of(A, B, C));
+        // A was heard, B was removed, and the user started a song of the playlist.
+        queue.follow(List.of(P, A, Q, C, R), 2);
+        assertEquals(List.of(C), queue.ids());
+
+        queue.follow(List.of(P, A, Q, C, R), 3);
+        assertTrue(queue.isEmpty());
+        queue.follow(List.of(P, A, Q, C, R), 4);
+        assertTrue(queue.isEmpty());
+    }
+
+    @Test
     public void draggingAnUnknownEntryChangesNothing() {
         queue.addLast(List.of(A));
         assertEquals(Drag.STAYED, queue.drag(List.of(P, A), 0, 999));

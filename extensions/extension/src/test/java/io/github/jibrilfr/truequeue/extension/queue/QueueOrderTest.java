@@ -1,6 +1,7 @@
 package io.github.jibrilfr.truequeue.extension.queue;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
@@ -13,6 +14,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 public class QueueOrderTest {
 
@@ -50,6 +52,24 @@ public class QueueOrderTest {
     public void differentEntriesAreRefused() {
         assertThrows(IllegalArgumentException.class, () -> QueueOrder.moves(List.of(1L, 2L), List.of(1L, 3L)));
         assertThrows(IllegalArgumentException.class, () -> QueueOrder.moves(List.of(1L), List.of(1L, 2L)));
+    }
+
+    @Test
+    public void clearedEntriesAndExtraCopiesAreUnwanted() {
+        assertEquals(List.of(4, 1), QueueOrder.unwanted(List.of(1L, 9L, 2L, 3L, 2L), 0, Set.of(9L)));
+        assertEquals("the playing entry stays", List.of(0), QueueOrder.unwanted(List.of(1L, 2L, 1L), 2, Set.of(1L)));
+        assertTrue(QueueOrder.unwanted(List.of(1L, 2L, 3L), -1, Set.of()).isEmpty());
+    }
+
+    @Test
+    public void anotherPlaylistIsNotTheSameAsARemoval() {
+        List<Long> rest = QueueOrder.rest(List.of(1L, 9L, 2L, 3L), 0, List.of(9L));
+        assertEquals(List.of(2L, 3L), rest);
+        assertFalse(QueueOrder.wasReplaced(rest, List.of(1L, 2L, 3L)));
+        assertFalse("shuffled", QueueOrder.wasReplaced(rest, List.of(1L, 3L, 2L)));
+        assertTrue(QueueOrder.wasReplaced(rest, List.of(5L, 6L, 7L)));
+        assertTrue("radio of the same song", QueueOrder.wasReplaced(rest, List.of(1L, 6L, 7L)));
+        assertTrue("nothing to compare", QueueOrder.wasReplaced(List.of(), List.of(1L)));
     }
 
     /** Applies moves the way the app does: the entry is removed, then inserted at the new index. */

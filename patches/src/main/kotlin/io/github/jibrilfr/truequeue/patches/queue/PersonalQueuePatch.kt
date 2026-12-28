@@ -15,6 +15,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import io.github.jibrilfr.truequeue.patches.shared.Constants.COMPATIBILITY_YOUTUBE_MUSIC
 import io.github.jibrilfr.truequeue.patches.shared.EXTENSION
 import io.github.jibrilfr.truequeue.patches.shared.invoke
+import io.github.jibrilfr.truequeue.patches.shared.parseCommand
 import io.github.jibrilfr.truequeue.patches.shared.settingsPatch
 import io.github.jibrilfr.truequeue.patches.shared.showSetting
 import io.github.jibrilfr.truequeue.patches.shared.wrap
@@ -123,6 +124,30 @@ private fun addQueueAccess() {
         """,
     )
 
+    val (song, isDeviceFile) = PlaysDeviceFileFingerprint.instructionMatches.take(2).map { it.methodReference }
+    editor.addPatchInterface(
+        QUEUE_ACCESS,
+        "truequeue_isDeviceFile",
+        """
+            check-cast p1, ${song.definingClass}
+            invoke-interface { p1 }, $song
+            move-result-object v0
+            invoke-static { v0 }, $isDeviceFile
+            move-result v0
+            return v0
+        """,
+    )
+
+    editor.addPatchInterface(
+        QUEUE_ACCESS,
+        "truequeue_enqueue",
+        """
+            ${parseCommand()}
+            invoke-virtual { p0, v0 }, ${EnqueueFingerprint.originalMethod}
+            return-void
+        """,
+    )
+
     val list = QueueListFingerprint.originalMethod
     val getQueue = """
         iget-object v0, p0, $store
@@ -220,13 +245,17 @@ private fun addListeners() {
 
 /** Tells the extension what the user adds, removes and drags. */
 private fun hookUserActions() {
+    EnqueueCallbackConstructorFingerprint.method.callAtEnd("$KEEPER->asked(Ljava/lang/Object;)V")
+
+    hideSongsFromServer()
+
     val position = positionField()
     EnqueueSuccessFingerprint.originalMethod.wrap("truequeue_enqueueSuccess") { callOriginal ->
         """
             invoke-static { }, $KEEPER->beforeAdding()V
             $callOriginal
             iget-object v0, p0, $position
-            invoke-static { v0 }, $KEEPER->afterAdding(Ljava/lang/Enum;)V
+            invoke-static { p0, v0 }, $KEEPER->afterAdding(Ljava/lang/Object;Ljava/lang/Enum;)V
             return-void
         """
     }
@@ -258,6 +287,39 @@ private fun hookUserActions() {
             return-void
         """
     }
+}
+
+/**
+ * The server remembers the queue, to shuffle it or to find what comes next. It would mix the songs of the user with the
+ * playlist, so it is not told which queue they are added to.
+ */
+private fun hideSongsFromServer() {
+    val request = EnqueueRequestFingerprint.method
+    // The first optional parameter is the context of the queue.
+    val context = request.parameterTypes.indexOfFirst { it.endsWith("/Optional;") }
+    val optional = request.parameterTypes[context]
+    request.addInstructions(
+        0,
+        """
+            invoke-static { }, $KEEPER->isHiddenFromServer()Z
+            move-result t0
+            if-eqz t0, :not_hidden
+            invoke-static { }, $optional->empty()$optional
+            move-result-object p${context + 1}
+            :not_hidden
+            nop
+        """,
+    )
+
+    val hasContext = KeepQueueContextFingerprint.instructionMatches.last()
+    val flag = hasContext.getInstruction<TwoRegisterInstruction>().registerA
+    KeepQueueContextFingerprint.method.addInstructions(
+        hasContext.index + 1,
+        """
+            invoke-static { v$flag }, $KEEPER->keepQueueContext(I)I
+            move-result v$flag
+        """,
+    )
 }
 
 /** Which of the two lists is shown: the queue, or the suggestions of autoplay. */

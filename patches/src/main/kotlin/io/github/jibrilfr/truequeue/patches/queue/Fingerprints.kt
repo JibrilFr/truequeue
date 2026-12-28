@@ -14,6 +14,7 @@ import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.InstructionLocation.MatchBeforeWithin
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -54,6 +55,42 @@ internal object EnqueueSuccessFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(OBJECT),
     strings = listOf("MusicQueueCallback onSuccess, numItems: %d, insertIndex: %d"),
+    filters = listOf(
+        opcode(Opcode.CHECK_CAST),
+        // The answer of the server.
+        fieldAccess(opcode = Opcode.IGET_OBJECT, location = MatchAfterWithin(1)),
+    ),
+)
+
+/** Prepares the request that adds songs to the queue. */
+internal object EnqueueRequestFingerprint : Fingerprint(
+    name = "<init>",
+    strings = listOf("music/get_queue"),
+    custom = { method, _ -> method.parameterTypes.any { it.toString() == positionType() } },
+)
+
+private object EnqueueAnswerListenerFingerprint : Fingerprint(
+    strings = listOf("Failed to fetch queue items via MusicQueue response"),
+)
+
+/** Keeps the context of the queue that comes with the added songs, if a flag of the answer says that there is one. */
+internal object KeepQueueContextFingerprint : Fingerprint(
+    classFingerprint = EnqueueAnswerListenerFingerprint,
+    parameters = listOf(OBJECT),
+    returnType = "V",
+    filters = listOf(
+        fieldAccess(
+            definingClass = { EnqueueSuccessFingerprint.instructionMatches[1].fieldReference.type },
+            type = "I",
+            opcode = Opcode.IGET,
+        ),
+        opcode(Opcode.AND_INT_LIT16, location = MatchAfterImmediately()),
+    ),
+)
+
+internal object EnqueueCallbackConstructorFingerprint : Fingerprint(
+    classFingerprint = EnqueueSuccessFingerprint,
+    name = "<init>",
 )
 
 /** Adds a song the app already has, by moving it. Its parameters are the song and the position. */
@@ -72,6 +109,28 @@ internal object RemoveFingerprint : Fingerprint(
         methodCall(parameters = listOf(OBJECT), returnType = "Z"),
         methodCall(parameters = listOf("L", "Z"), returnType = "V"),
         methodCall(parameters = listOf("I"), returnType = "L"),
+    ),
+)
+
+/** If the playing entry is a file of this device. The app also has the opposite method. */
+internal object PlaysDeviceFileFingerprint : Fingerprint(
+    classFingerprint = EnqueueFingerprint,
+    parameters = emptyList(),
+    returnType = "Z",
+    filters = listOf(
+        // The song of the entry.
+        methodCall(
+            parameters = emptyList(),
+            returnType = "L",
+            opcodes = listOf(Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE),
+        ),
+        methodCall(
+            parameters = listOf("L"),
+            returnType = "Z",
+            opcodes = listOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE),
+            location = MatchAfterWithin(1),
+        ),
+        opcode(Opcode.IF_EQZ, location = MatchAfterWithin(1)),
     ),
 )
 

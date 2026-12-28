@@ -1,4 +1,4 @@
-package io.github.jibrilfr.truequeue.extension.swipe;
+package io.github.jibrilfr.truequeue.extension.commands;
 
 import androidx.annotation.Nullable;
 

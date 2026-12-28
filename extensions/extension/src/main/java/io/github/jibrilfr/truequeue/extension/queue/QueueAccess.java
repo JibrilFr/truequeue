@@ -28,6 +28,9 @@ public interface QueueAccess {
     /** The ids of the song of an entry: one, or two if it exists both as a song and as a music video. */
     List<?> truequeue_videoIds(Object item);
 
+    /** If an entry is a file of this device. The app never mixes them with the songs of YouTube Music. */
+    boolean truequeue_isDeviceFile(Object item);
+
     /** Moves an entry of the queue. */
     void truequeue_move(int from, int to);
 
@@ -35,6 +38,9 @@ public interface QueueAccess {
     void truequeue_insert(int index, List<Object> items);
 
     void truequeue_remove(int list, int index);
+
+    /** Runs a command that adds a song. The song arrives later. */
+    void truequeue_enqueue(byte[] command);
 
     /** Starts to call the listeners. They implement the interfaces of the app once patched. */
     void truequeue_listen(Object queueListener, Object playingListener);
