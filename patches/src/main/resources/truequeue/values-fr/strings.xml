@@ -7,4 +7,11 @@
     <string name="truequeue_cleared">File effacée</string>
     <string name="truequeue_undo">Annuler</string>
     <string name="truequeue_added">Ajouté à la file d\'attente</string>
+
+    <string name="truequeue_settings">TrueQueue</string>
+    <string name="truequeue_settings_summary">File d\'attente personnelle et geste d\'ajout</string>
+    <string name="truequeue_personal_queue">File d\'attente personnelle</string>
+    <string name="truequeue_personal_queue_summary">Les titres que tu ajoutes passent juste après le titre en cours, avant la suite de la playlist. Ils restent quand tu lances une autre playlist ou la lecture aléatoire.</string>
+    <string name="truequeue_swipe_to_queue">Glisser pour ajouter</string>
+    <string name="truequeue_swipe_to_queue_summary">Glisse un titre vers la droite pour l\'ajouter à la file d\'attente. Ce geste remplace le « Lire ensuite » de l\'appli.</string>
 </resources>

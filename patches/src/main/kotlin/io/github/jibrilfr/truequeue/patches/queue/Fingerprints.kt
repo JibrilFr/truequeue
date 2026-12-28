@@ -21,7 +21,6 @@ import com.android.tools.smali.dexlib2.Opcode
 import io.github.jibrilfr.truequeue.patches.shared.supertypes
 
 private const val OBJECT = "Ljava/lang/Object;"
-private const val STRING = "Ljava/lang/String;"
 private const val LIST = "Ljava/util/List;"
 
 /** Sends the request that adds songs to the queue, in the class that edits the queue. */
@@ -253,15 +252,11 @@ internal object ItemIdFingerprint : Fingerprint(
     },
 )
 
-/** The id of the song of an entry, declared by the contract of the entries that has no other text. */
-internal object ItemVideoIdFingerprint : Fingerprint(
-    parameters = emptyList(),
-    returnType = STRING,
-    custom = { _, owner ->
-        AccessFlags.INTERFACE.isSet(owner.accessFlags) &&
-            owner.methods.count { it.parameterTypes.isEmpty() && it.returnType == STRING } == 1 &&
-            owner.type in supertypes(queueItemType())
-    },
+/** The ids of the song and of the music video of an entry. */
+internal object ItemVideoIdsFingerprint : Fingerprint(
+    definingClass = { queueItemType() },
+    parameters = { emptyList() },
+    returnType = { LIST },
 )
 
 /** An entry that exists both as a song and as a music video. */

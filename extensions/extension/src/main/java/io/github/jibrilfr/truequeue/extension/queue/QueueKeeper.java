@@ -2,6 +2,8 @@ package io.github.jibrilfr.truequeue.extension.queue;
 
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
+import android.text.TextUtils;
 
 import androidx.annotation.Nullable;
 
@@ -18,6 +20,7 @@ import io.github.jibrilfr.truequeue.extension.app.AppContext;
 import io.github.jibrilfr.truequeue.extension.app.Log;
 import io.github.jibrilfr.truequeue.extension.app.Messages;
 import io.github.jibrilfr.truequeue.extension.queue.PersonalQueue.Drag;
+import io.github.jibrilfr.truequeue.extension.settings.Feature;
 
 /**
  * Keeps the songs of the user right after the playing song, whatever the app does to its queue.
@@ -36,6 +39,9 @@ public final class QueueKeeper {
     private static final Runnable SAVE = QueueKeeper::save;
     /** Several changes in a row are saved once. */
     private static final long SAVE_DELAY_MILLISECONDS = 1000;
+
+    /** Far more than the user can do, in case the app keeps undoing the changes. */
+    private static final RunLimiter CHANGES = new RunLimiter(20, 2000);
 
     private static final PersonalQueue MINE = new PersonalQueue();
     /** The entries of the user, to put them back when the app replaces its queue. */
@@ -77,6 +83,7 @@ public final class QueueKeeper {
 
     /** Hook: the queue or the playing song changed. Called on any thread, and often. */
     public static void changed() {
+        if (!Feature.PERSONAL_QUEUE.isOn()) return;
         MAIN.removeCallbacks(ARRANGE);
         MAIN.post(ARRANGE);
     }
@@ -84,7 +91,7 @@ public final class QueueKeeper {
     /** Hook: the app is about to add songs the user asked for. */
     public static void beforeAdding() {
         try {
-            idsBeforeAdding = queue == null ? null : new HashSet<>(ids(items()));
+            idsBeforeAdding = isActive() ? new HashSet<>(ids(items())) : null;
         } catch (Exception ex) {
             Log.error("beforeAdding failed", ex);
         }
@@ -107,7 +114,7 @@ public final class QueueKeeper {
                 if (before.contains(id)) continue;
                 added.add(id);
                 ITEMS.put(id, item);
-                removeSuggestion(queue.truequeue_videoId(item));
+                removeSuggestion(songOf(item));
             }
             add(added, position);
         } catch (Exception ex) {
@@ -116,10 +123,10 @@ public final class QueueKeeper {
     }
 
     /** The app leaves a suggestion in its place when the user adds it to the queue, so it would play twice. */
-    private static void removeSuggestion(String videoId) {
+    private static void removeSuggestion(String song) {
         Object[] suggestions = queue.truequeue_items(QueueAccess.SUGGESTIONS);
         for (int index = suggestions.length - 1; index >= 0; index--) {
-            if (videoId.equals(queue.truequeue_videoId(suggestions[index]))) {
+            if (song.equals(songOf(suggestions[index]))) {
                 queue.truequeue_remove(QueueAccess.SUGGESTIONS, index);
             }
         }
@@ -164,7 +171,7 @@ public final class QueueKeeper {
     /** Hook: the user removed a song from the queue. */
     public static void removed(Object item) {
         try {
-            if (queue == null) return;
+            if (!isActive()) return;
             long id = queue.truequeue_id(item);
             ITEMS.remove(id);
             if (MINE.remove(id)) changed();
@@ -254,7 +261,7 @@ public final class QueueKeeper {
     /** @return The id of an entry, or null if the queue does not exist yet. */
     @Nullable
     static Long idOf(Object item) {
-        return queue == null || item == null ? null : queue.truequeue_id(item);
+        return queue == null || item == null || !Feature.PERSONAL_QUEUE.isOn() ? null : queue.truequeue_id(item);
     }
 
     private static void showSections(List<Long> ids, int current, PersonalQueue mine) {
@@ -284,7 +291,7 @@ public final class QueueKeeper {
      */
     public static long savedQueueTime(long savedAt) {
         try {
-            if (SavedQueue.exists(AppContext.get())) return Long.MAX_VALUE;
+            if (Feature.PERSONAL_QUEUE.isOn() && SavedQueue.exists(AppContext.get())) return Long.MAX_VALUE;
         } catch (Exception ex) {
             Log.error("savedQueueTime failed", ex);
         }
@@ -292,7 +299,7 @@ public final class QueueKeeper {
     }
 
     private static boolean isActive() {
-        return queue != null && queue.truequeue_isLocal();
+        return Feature.PERSONAL_QUEUE.isOn() && queue != null && queue.truequeue_isLocal();
     }
 
     private static Object[] items() {
@@ -324,7 +331,7 @@ public final class QueueKeeper {
             moveIntoPlace();
             ITEMS.keySet().retainAll(MINE.ids());
             showSections(ids(items()), queue.truequeue_current(), MINE);
-            if (SavedQueue.save(AppContext.get(), videoIds())) {
+            if (SavedQueue.save(AppContext.get(), songs())) {
                 MAIN.removeCallbacks(SAVE);
                 MAIN.postDelayed(SAVE, SAVE_DELAY_MILLISECONDS);
             }
@@ -357,7 +364,7 @@ public final class QueueKeeper {
                 missing.add(item);
             }
         }
-        if (missing.isEmpty()) return;
+        if (missing.isEmpty() || !CHANGES.allows(SystemClock.uptimeMillis())) return;
         Log.debug("Putting back " + missing.size());
         queue.truequeue_insert(current + 1, missing);
     }
@@ -365,6 +372,7 @@ public final class QueueKeeper {
     private static void moveIntoPlace() {
         List<Long> ids = ids(items());
         List<Long> arranged = QueueOrder.arrange(ids, queue.truequeue_current(), MINE.ids());
+        if (arranged.equals(ids) || !CHANGES.allows(SystemClock.uptimeMillis())) return;
         for (QueueOrder.Move move : QueueOrder.moves(ids, arranged)) {
             Log.debug("Moving " + move.from() + " to " + move.to());
             queue.truequeue_move(move.from(), move.to());
@@ -374,7 +382,7 @@ public final class QueueKeeper {
     /** Finds the songs of the user again after the app was closed. */
     private static void restore(Object[] items, int current) {
         List<String> next = new ArrayList<>();
-        for (int index = current + 1; index < items.length; index++) next.add(queue.truequeue_videoId(items[index]));
+        for (int index = current + 1; index < items.length; index++) next.add(songOf(items[index]));
 
         List<String> saved = SavedQueue.load(AppContext.get());
         final int count = SavedQueue.countRestored(saved, next);
@@ -388,10 +396,26 @@ public final class QueueKeeper {
         Log.debug("Restored " + count + " of " + saved.size() + ", " + next.size() + " songs come next");
     }
 
-    private static List<String> videoIds() {
-        List<String> videoIds = new ArrayList<>();
-        for (long id : MINE.ids()) videoIds.add(queue.truequeue_videoId(ITEMS.get(id)));
-        return videoIds;
+    private static List<String> songs() {
+        List<String> songs = new ArrayList<>();
+        for (long id : MINE.ids()) songs.add(songOf(ITEMS.get(id)));
+        return songs;
+    }
+
+    /** Identifies a song whether the player plays its song or its video. */
+    private static String songOf(Object item) {
+        return TextUtils.join("/", queue.truequeue_videoIds(item));
+    }
+
+    /** The user turned the personal queue on or off. The songs stay in the queue of the app. */
+    public static void turned(boolean on) {
+        try {
+            forget();
+            CLEARED.clear();
+            QueueSections.show(QueueSections.Sections.NONE);
+        } catch (Exception ex) {
+            Log.error("turned failed", ex);
+        }
     }
 
     /** Hook: the user closed the player, and the queue with it. */

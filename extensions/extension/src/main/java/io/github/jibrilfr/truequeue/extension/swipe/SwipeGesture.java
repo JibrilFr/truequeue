@@ -10,6 +10,7 @@ import androidx.annotation.Nullable;
 
 import io.github.jibrilfr.truequeue.extension.app.Log;
 import io.github.jibrilfr.truequeue.extension.app.Messages;
+import io.github.jibrilfr.truequeue.extension.settings.Feature;
 
 /** Adds a song to the queue when the user swipes its row to the right. */
 @SuppressWarnings("unused")
@@ -40,6 +41,7 @@ public final class SwipeGesture {
      * @return If the app must not receive the touch.
      */
     public static boolean onTouch(Activity activity, MotionEvent event) {
+        if (!Feature.SWIPE_TO_QUEUE.isOn()) return false;
         try {
             return switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN -> {

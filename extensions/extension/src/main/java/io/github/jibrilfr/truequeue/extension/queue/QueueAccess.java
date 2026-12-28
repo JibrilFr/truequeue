@@ -25,7 +25,8 @@ public interface QueueAccess {
     /** The id of an entry. It is unique until the app closes. */
     long truequeue_id(Object item);
 
-    String truequeue_videoId(Object item);
+    /** The ids of the song of an entry: one, or two if it exists both as a song and as a music video. */
+    List<?> truequeue_videoIds(Object item);
 
     /** Moves an entry of the queue. */
     void truequeue_move(int from, int to);

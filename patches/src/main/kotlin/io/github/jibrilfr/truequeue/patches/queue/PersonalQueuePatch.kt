@@ -14,9 +14,9 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import io.github.jibrilfr.truequeue.patches.shared.Constants.COMPATIBILITY_YOUTUBE_MUSIC
 import io.github.jibrilfr.truequeue.patches.shared.EXTENSION
-import io.github.jibrilfr.truequeue.patches.shared.extensionPatch
 import io.github.jibrilfr.truequeue.patches.shared.invoke
-import io.github.jibrilfr.truequeue.patches.shared.textsPatch
+import io.github.jibrilfr.truequeue.patches.shared.settingsPatch
+import io.github.jibrilfr.truequeue.patches.shared.showSetting
 import io.github.jibrilfr.truequeue.patches.shared.wrap
 
 internal const val KEEPER = "$EXTENSION/queue/QueueKeeper;"
@@ -34,9 +34,10 @@ val personalQueuePatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC)
 
-    dependsOn(extensionPatch, textsPatch)
+    dependsOn(settingsPatch)
 
     execute {
+        showSetting("hasPersonalQueue")
         addQueueAccess()
         addListeners()
         addVersions()
@@ -110,13 +111,13 @@ private fun addQueueAccess() {
         """,
     )
 
-    val videoId = ItemVideoIdFingerprint.originalMethod
+    val videoIds = ItemVideoIdsFingerprint.originalMethod
     editor.addPatchInterface(
         QUEUE_ACCESS,
-        "truequeue_videoId",
+        "truequeue_videoIds",
         """
-            check-cast p1, ${videoId.definingClass}
-            invoke-interface { p1 }, $videoId
+            check-cast p1, ${videoIds.definingClass}
+            invoke-interface { p1 }, $videoIds
             move-result-object v0
             return-object v0
         """,

@@ -5,8 +5,8 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.addPatchInterface
 import io.github.jibrilfr.truequeue.patches.shared.Constants.COMPATIBILITY_YOUTUBE_MUSIC
 import io.github.jibrilfr.truequeue.patches.shared.EXTENSION
-import io.github.jibrilfr.truequeue.patches.shared.extensionPatch
-import io.github.jibrilfr.truequeue.patches.shared.textsPatch
+import io.github.jibrilfr.truequeue.patches.shared.settingsPatch
+import io.github.jibrilfr.truequeue.patches.shared.showSetting
 
 private const val GESTURE = "$EXTENSION/swipe/SwipeGesture;"
 private const val SWIPED_SONG = "$EXTENSION/swipe/SwipedSong;"
@@ -20,9 +20,10 @@ val swipeToQueuePatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC)
 
-    dependsOn(extensionPatch, textsPatch)
+    dependsOn(settingsPatch)
 
     execute {
+        showSetting("hasSwipeToQueue")
         addCommandRouter()
         readCommands()
 

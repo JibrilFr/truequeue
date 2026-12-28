@@ -7,6 +7,8 @@ import androidx.annotation.Nullable;
 
 import java.util.List;
 
+import io.github.jibrilfr.truequeue.extension.app.Preferences;
+
 /**
  * Remembers which songs of the queue are the user's while the app is closed.
  *
@@ -15,7 +17,6 @@ import java.util.List;
  */
 final class SavedQueue {
 
-    private static final String PREFERENCES = "truequeue";
     private static final String KEY = "personal_queue";
     /** Not used in the id of a song. */
     private static final String SEPARATOR = ",";
@@ -26,32 +27,28 @@ final class SavedQueue {
     }
 
     static boolean exists(@Nullable Context context) {
-        return context != null && preferences(context).contains(KEY);
+        return context != null && Preferences.of(context).contains(KEY);
     }
 
     static List<String> load(@Nullable Context context) {
         if (context == null) return List.of();
-        String saved = preferences(context).getString(KEY, "");
+        String saved = Preferences.of(context).getString(KEY, "");
         lastSaved = saved.isEmpty() ? List.of() : List.of(saved.split(SEPARATOR));
         return lastSaved;
     }
 
     /** @return If the songs were not the ones already saved. */
-    static boolean save(@Nullable Context context, List<String> videoIds) {
-        if (context == null || videoIds.equals(lastSaved)) return false;
-        lastSaved = List.copyOf(videoIds);
-        SharedPreferences.Editor editor = preferences(context).edit();
-        if (videoIds.isEmpty()) {
+    static boolean save(@Nullable Context context, List<String> songs) {
+        if (context == null || songs.equals(lastSaved)) return false;
+        lastSaved = List.copyOf(songs);
+        SharedPreferences.Editor editor = Preferences.of(context).edit();
+        if (songs.isEmpty()) {
             editor.remove(KEY);
         } else {
-            editor.putString(KEY, String.join(SEPARATOR, videoIds));
+            editor.putString(KEY, String.join(SEPARATOR, songs));
         }
         editor.apply();
         return true;
-    }
-
-    private static SharedPreferences preferences(Context context) {
-        return context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
     }
 
     /**
