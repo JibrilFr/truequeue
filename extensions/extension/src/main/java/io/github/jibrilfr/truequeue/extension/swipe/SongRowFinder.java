@@ -19,6 +19,11 @@ final class SongRowFinder {
     /** A row is not tall, unlike the header of a page. */
     private static final float MAXIMUM_HEIGHT_RATIO = 0.3f;
     private static final String LIST_CLASS = "android.support.v7.widget.RecyclerView";
+    // The app has two kinds of rows of songs, depending on the page. Other rows are ignored, such as the ones of the
+    // settings, since a tap on them could do something without sending a command.
+    private static final String LITHO_ROW_CLASS = "com.facebook.litho.ComponentHost";
+    private static final String NATIVE_ROW_CLASS =
+            "com.google.android.libraries.youtube.common.ui.swipelayout.SwipeLayout";
 
     private SongRowFinder() {
     }
@@ -50,7 +55,7 @@ final class SongRowFinder {
             return false;
         }
         path.add(view);
-        if (!(view instanceof ViewGroup group)) return view.isClickable();
+        if (!(view instanceof ViewGroup group)) return receivesTouches(view);
 
         // The last child is drawn above the others. One that ignores touches lets the ones below receive them.
         for (int index = group.getChildCount() - 1; index >= 0; index--) {
@@ -58,7 +63,19 @@ final class SongRowFinder {
             if (addPath(group.getChildAt(index), x, y, path)) return true;
             path.subList(size, path.size()).clear();
         }
-        return view.isClickable() || isList(view);
+        return receivesTouches(view) || isList(view);
+    }
+
+    private static boolean receivesTouches(View view) {
+        return view.isClickable() || view.isLongClickable() || view.hasOnClickListeners() || isNativeRow(view);
+    }
+
+    static boolean isNativeRow(View view) {
+        return view.getClass().getName().equals(NATIVE_ROW_CLASS);
+    }
+
+    private static boolean isLithoRow(View view) {
+        return view.hasOnClickListeners() && view.getClass().getName().equals(LITHO_ROW_CLASS);
     }
 
     private static boolean isList(View view) {
@@ -69,7 +86,7 @@ final class SongRowFinder {
     }
 
     private static boolean isRow(View view, View root) {
-        return view.isClickable() && view.isLongClickable()
+        return (isLithoRow(view) || isNativeRow(view))
                 && view.getWidth() >= root.getWidth() * MINIMUM_WIDTH_RATIO
                 && view.getHeight() <= root.getHeight() * MAXIMUM_HEIGHT_RATIO;
     }

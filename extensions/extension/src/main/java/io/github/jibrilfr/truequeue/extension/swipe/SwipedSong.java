@@ -1,9 +1,11 @@
 package io.github.jibrilfr.truequeue.extension.swipe;
 
 import android.view.View;
+import android.view.accessibility.AccessibilityNodeInfo;
 
 import androidx.annotation.Nullable;
 
+import io.github.jibrilfr.truequeue.extension.app.AppResources;
 import io.github.jibrilfr.truequeue.extension.app.Log;
 
 /**
@@ -51,18 +53,31 @@ public final class SwipedSong {
     /** @return The song of a row, or null if a tap on the row does something else than playing a song. */
     @Nullable
     static SwipedSong of(View row) {
-        final boolean sound = row.isSoundEffectsEnabled();
         found = null;
         reading = true;
         try {
-            row.setSoundEffectsEnabled(false);
-            row.performClick();
+            tap(row);
             return found;
         } finally {
             reading = false;
             found = null;
-            row.setSoundEffectsEnabled(sound);
         }
+    }
+
+    private static void tap(View row) {
+        View content = SongRowFinder.isNativeRow(row)
+                ? row.findViewById(AppResources.viewId(row.getContext(), "two_column_item_content_parent"))
+                : null;
+        if (content != null) {
+            // These rows look for taps themselves. This is how the accessibility services of Android tap on them.
+            content.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null);
+            return;
+        }
+
+        final boolean sound = row.isSoundEffectsEnabled();
+        row.setSoundEffectsEnabled(false);
+        row.performClick();
+        row.setSoundEffectsEnabled(sound);
     }
 
     void addToQueue() {
