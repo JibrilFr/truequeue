@@ -14,11 +14,11 @@ import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.InstructionLocation.MatchBeforeWithin
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
-import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import io.github.jibrilfr.truequeue.patches.shared.supertypes
 
 private const val OBJECT = "Ljava/lang/Object;"
 private const val STRING = "Ljava/lang/String;"
@@ -306,16 +306,3 @@ internal object LocalModeFingerprint : Fingerprint(
         fieldAccess(type = { QueueModeFingerprint.originalMethod.returnType }, opcode = Opcode.SPUT_OBJECT),
     ),
 )
-
-/** The type with its superclasses and interfaces, as far as the app defines them. */
-private fun supertypes(type: String): Set<String> {
-    val found = mutableSetOf<String>()
-    fun visit(candidate: String) {
-        if (!found.add(candidate)) return
-        val classDef = classDefByOrNull(candidate) ?: return
-        classDef.interfaces.forEach(::visit)
-        classDef.superclass?.let(::visit)
-    }
-    visit(classDefBy(type).type)
-    return found
-}

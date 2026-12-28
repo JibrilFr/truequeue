@@ -9,9 +9,9 @@ public final class Messages {
     private Messages() {
     }
 
-    /** @param name The name of the text, as for {@link Texts#get}. */
+    /** @param name The name of the text, as for {@link AppResources#text}. */
     public static void show(String name) {
         Context context = AppContext.get();
-        if (context != null) Toast.makeText(context, Texts.get(context, name), Toast.LENGTH_SHORT).show();
+        if (context != null) Toast.makeText(context, AppResources.text(context, name), Toast.LENGTH_SHORT).show();
     }
 }

@@ -19,7 +19,7 @@ import java.util.Objects;
 import java.util.WeakHashMap;
 
 import io.github.jibrilfr.truequeue.extension.app.Log;
-import io.github.jibrilfr.truequeue.extension.app.Texts;
+import io.github.jibrilfr.truequeue.extension.app.AppResources;
 
 /**
  * Shows a title above the songs of the user, and another one above the rest of the playlist.
@@ -130,11 +130,11 @@ public final class QueueSections {
         final String text;
         final String buttonText;
         if (isMine) {
-            text = Texts.get(list.getContext(), "section_mine", String.valueOf(sections.count));
-            buttonText = Texts.get(list.getContext(), "clear");
+            text = AppResources.text(list.getContext(), "section_mine", String.valueOf(sections.count));
+            buttonText = AppResources.text(list.getContext(), "clear");
         } else if (sections.canUndo) {
-            text = Texts.get(list.getContext(), "cleared");
-            buttonText = Texts.get(list.getContext(), "undo");
+            text = AppResources.text(list.getContext(), "cleared");
+            buttonText = AppResources.text(list.getContext(), "undo");
         } else {
             text = restTitle(list);
             buttonText = null;
@@ -154,18 +154,18 @@ public final class QueueSections {
             playlistName = new WeakReference<>(name);
         }
         String text = name == null ? "" : name.getText().toString().trim();
-        String next = Texts.get(list.getContext(), "section_rest");
+        String next = AppResources.text(list.getContext(), "section_rest");
         // The app shows its own "Up next" when the songs do not come from a playlist.
         if (text.isEmpty() || text.equalsIgnoreCase(next)
-                || text.equalsIgnoreCase(Texts.ofApp(list.getContext(), "default_queue_title"))) {
+                || text.equalsIgnoreCase(AppResources.textOfApp(list.getContext(), "default_queue_title"))) {
             return next;
         }
-        return Texts.get(list.getContext(), "section_rest_from", text);
+        return AppResources.text(list.getContext(), "section_rest_from", text);
     }
 
     @Nullable
     private static TextView findText(View parent, String name) {
-        return parent.findViewById(Texts.viewId(parent.getContext(), name)) instanceof TextView text ? text : null;
+        return parent.findViewById(AppResources.viewId(parent.getContext(), name)) instanceof TextView text ? text : null;
     }
 
     private static boolean onTouch(View list, MotionEvent event) {
