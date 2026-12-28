@@ -1,5 +1,7 @@
 package io.github.jibrilfr.truequeue.extension.queue;
 
+import androidx.annotation.Nullable;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -41,6 +43,9 @@ public final class PersonalQueue {
     }
 
     private final List<Long> ids = new ArrayList<>();
+    /** The playing entry, if it left the user's queue because it started. */
+    @Nullable
+    private Long started;
 
     /** The entries of the user, in the order they play. */
     public List<Long> ids() {
@@ -80,6 +85,7 @@ public final class PersonalQueue {
 
     public void clear() {
         ids.clear();
+        started = null;
     }
 
     /** Forgets an entry the user removed. */
@@ -92,10 +98,21 @@ public final class PersonalQueue {
      *
      * <p>When an entry of the user starts, the ones before it were skipped, so they leave with it. When the user jumps to
      * a song of the playlist, nothing leaves: the user's songs still come next.
+     *
+     * @param id   The playing entry.
+     * @param next The entry after it in the list of the app, or null.
      */
-    public void playing(long id) {
+    public void playing(long id, @Nullable Long next) {
+        if (started != null && started != id) {
+            // The user went back to the previous song, so the one that had started is the next one again.
+            if (started.equals(next)) addFirst(List.of(started));
+            started = null;
+        }
+
         int index = ids.indexOf(id);
-        if (index >= 0) ids.subList(0, index + 1).clear();
+        if (index < 0) return;
+        ids.subList(0, index + 1).clear();
+        started = id;
     }
 
     /**

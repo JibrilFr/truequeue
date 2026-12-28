@@ -17,6 +17,8 @@ import java.util.Random;
 
 public class QueueOrderTest {
 
+    private static final long NONE = -1;
+
     @Test
     public void theUsersSongsComeRightAfterThePlayingOne() {
         assertEquals(List.of(1L, 8L, 9L, 2L, 3L), QueueOrder.arrange(List.of(1L, 2L, 3L, 9L, 8L), 0, List.of(8L, 9L)));
@@ -70,6 +72,8 @@ public class QueueOrderTest {
             long nextId = 1;
             for (int index = 0; index < 12; index++) list.add(nextId++);
             int current = 0;
+            // The playing song, if it was in the user's queue until it started.
+            long started = NONE;
 
             for (int step = 0; step < 200; step++) {
                 String where = "seed " + seed + ", step " + step;
@@ -137,7 +141,15 @@ public class QueueOrderTest {
                     }
                 }
 
-                mine.playing(list.get(current));
+                long now = list.get(current);
+                Long next = current + 1 < list.size() ? list.get(current + 1) : null;
+                if (started != now) {
+                    // Going back to the previous song makes the one that had started the next one again.
+                    if (next != null && next == started) expected.add(0, started);
+                    started = NONE;
+                }
+                if (mine.contains(now)) started = now;
+                mine.playing(now, next);
                 List<Long> arranged = QueueOrder.arrange(list, current, mine.ids());
                 assertEquals(where, arranged, apply(list, QueueOrder.moves(list, arranged)));
                 assertEquals(where, new HashSet<>(list), new HashSet<>(arranged));

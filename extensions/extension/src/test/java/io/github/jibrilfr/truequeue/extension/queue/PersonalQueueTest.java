@@ -55,22 +55,55 @@ public class PersonalQueueTest {
     @Test
     public void aSongLeavesWhenItStarts() {
         queue.addLast(List.of(A, B));
-        queue.playing(A);
+        queue.playing(A, B);
         assertEquals(List.of(B), queue.ids());
     }
 
     @Test
     public void startingALaterSongOfTheQueueSkipsTheOnesBefore() {
         queue.addLast(List.of(A, B, C));
-        queue.playing(B);
+        queue.playing(B, C);
         assertEquals(List.of(C), queue.ids());
     }
 
     @Test
     public void jumpingInThePlaylistKeepsTheQueue() {
         queue.addLast(List.of(A, B));
-        queue.playing(R);
+        queue.playing(R, null);
         assertEquals(List.of(A, B), queue.ids());
+    }
+
+    @Test
+    public void goingBackFromASongOfTheQueueMakesItTheNextOneAgain() {
+        queue.addLast(List.of(A, B));
+        queue.playing(A, B);
+        assertEquals(List.of(B), queue.ids());
+
+        queue.playing(P, A);
+        assertEquals(List.of(A, B), queue.ids());
+    }
+
+    @Test
+    public void leavingASongOfTheQueueForAnotherOneDoesNotBringItBack() {
+        queue.addLast(List.of(A, B));
+        queue.playing(A, B);
+        queue.playing(R, S);
+        assertEquals(List.of(B), queue.ids());
+
+        // Only the song that was just playing can come back.
+        queue.playing(P, A);
+        assertEquals(List.of(B), queue.ids());
+    }
+
+    @Test
+    public void aSongThatStartedCanBeAddedAgain() {
+        queue.addLast(List.of(A));
+        queue.playing(A, P);
+        queue.playing(A, P);
+        assertTrue(queue.isEmpty());
+
+        queue.addLast(List.of(A));
+        assertEquals(List.of(A), queue.ids());
     }
 
     @Test

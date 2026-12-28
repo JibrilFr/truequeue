@@ -229,7 +229,9 @@ public final class QueueKeeper {
                 restored = true;
                 restore(items, current);
             }
-            MINE.playing(queue.truequeue_id(items[current]));
+            MINE.playing(
+                    queue.truequeue_id(items[current]),
+                    current + 1 < items.length ? queue.truequeue_id(items[current + 1]) : null);
             putBackMissing(items, current);
             moveIntoPlace();
             ITEMS.keySet().retainAll(MINE.ids());
