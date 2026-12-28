@@ -261,10 +261,19 @@ public final class QueueKeeper {
         final int first = current + 1;
         final int rest = first + mine.size();
         final boolean canUndo = mine.isEmpty() && !CLEARED.isEmpty();
+        Long firstRest = null;
         // The rest needs no title when it is alone.
-        final boolean showRest = rest < ids.size() && (!mine.isEmpty() || canUndo);
+        if (!mine.isEmpty() || canUndo) {
+            if (rest < ids.size()) {
+                firstRest = ids.get(rest);
+            } else if (canUndo) {
+                // Only suggestions are left, which have their own title.
+                Object[] suggestions = queue.truequeue_items(QueueAccess.SUGGESTIONS);
+                if (suggestions.length > 0) firstRest = queue.truequeue_id(suggestions[0]);
+            }
+        }
         QueueSections.show(new QueueSections.Sections(
-                mine.isEmpty() ? null : ids.get(first), showRest ? ids.get(rest) : null, mine.size(), canUndo));
+                mine.isEmpty() ? null : ids.get(first), firstRest, mine.size(), canUndo));
     }
 
     /**
@@ -343,6 +352,8 @@ public final class QueueKeeper {
             if (item == null) {
                 MINE.remove(id);
             } else {
+                // The new playlist can play songs while the previous one played videos.
+                if (item instanceof VersionedItem versioned) versioned.truequeue_followPlayer();
                 missing.add(item);
             }
         }

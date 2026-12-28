@@ -22,6 +22,7 @@ import io.github.jibrilfr.truequeue.patches.shared.wrap
 internal const val KEEPER = "$EXTENSION/queue/QueueKeeper;"
 private const val QUEUE_ACCESS = "$EXTENSION/queue/QueueAccess;"
 private const val QUEUE_SAVER = "$EXTENSION/queue/QueueSaver;"
+private const val VERSIONED_ITEM = "$EXTENSION/queue/VersionedItem;"
 private const val QUEUE_LISTENER = "$EXTENSION/queue/QueueListener;"
 private const val PLAYING_LISTENER = "$EXTENSION/queue/PlayingListener;"
 
@@ -38,6 +39,7 @@ val personalQueuePatch = patch(
     execute {
         addQueueAccess()
         addListeners()
+        addVersions()
         hookUserActions()
         hookSaving()
         hookRestoration()
@@ -172,6 +174,23 @@ private fun addQueueAccess() {
             iget-object v0, p0, $store
             check-cast p2, ${addPlayingListener.parameterTypes.single()}
             ${addPlayingListener.invoke} { v0, p2 }, $addPlayingListener
+            return-void
+        """,
+    )
+}
+
+/** Lets the extension choose between the song and the video of an entry. */
+private fun addVersions() {
+    val (player, playedVersion) = PlayedVersionFingerprint.instructionMatches
+    val chooseVersion = ChooseVersionFingerprint.originalMethod
+    VersionedItemFingerprint.classDef.addPatchInterface(
+        VERSIONED_ITEM,
+        "truequeue_followPlayer",
+        """
+            iget-object v0, p0, ${player.fieldReference}
+            ${playedVersion.methodReference.invoke} { v0 }, ${playedVersion.methodReference}
+            move-result-object v0
+            invoke-virtual { p0, v0 }, $chooseVersion
             return-void
         """,
     )

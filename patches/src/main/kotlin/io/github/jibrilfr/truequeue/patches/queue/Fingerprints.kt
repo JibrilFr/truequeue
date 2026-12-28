@@ -264,6 +264,38 @@ internal object ItemVideoIdFingerprint : Fingerprint(
     },
 )
 
+/** An entry that exists both as a song and as a music video. */
+internal object VersionedItemFingerprint : Fingerprint(
+    name = "<init>",
+    interfaces = { listOf(queueItemType()) },
+    parameters = { listOf("J", "L", "L") },
+)
+
+/** Chooses the version of an entry. Its parameter tells what the player plays: songs or videos. */
+internal object ChooseVersionFingerprint : Fingerprint(
+    classFingerprint = VersionedItemFingerprint,
+    parameters = listOf("L"),
+    returnType = "V",
+    filters = listOf(
+        methodCall(definingClass = "this", parameters = listOf("L"), returnType = "L"),
+        fieldAccess(definingClass = "this", opcode = Opcode.IPUT_OBJECT, location = MatchAfterWithin(3)),
+    ),
+)
+
+/** Reads what the player plays now, to choose a picture. */
+internal object PlayedVersionFingerprint : Fingerprint(
+    classFingerprint = VersionedItemFingerprint,
+    parameters = { emptyList() },
+    filters = listOf(
+        fieldAccess(definingClass = "this", opcode = Opcode.IGET_OBJECT),
+        methodCall(
+            parameters = emptyList(),
+            returnType = { ChooseVersionFingerprint.originalMethod.parameterTypes.single().toString() },
+            location = MatchAfterImmediately(),
+        ),
+    ),
+)
+
 /** Keeps the constant of the queue that plays on this device. */
 internal object LocalModeFingerprint : Fingerprint(
     definingClass = { QueueModeFingerprint.originalMethod.returnType },
