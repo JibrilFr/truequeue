@@ -32,20 +32,19 @@ public final class PersonalQueue {
         STAYED
     }
 
-    /** Where an entry was dropped, if it is exactly between the user's queue and the rest. */
-    public enum Boundary {
-        /** On the side of the user's queue. */
-        ABOVE,
-        /** On the side of the rest of the playlist. */
-        BELOW,
-        /** Not known, so the entry stays in the part it was in. */
-        UNKNOWN
-    }
-
     private final List<Long> ids = new ArrayList<>();
     /** The playing entry, if it left the user's queue because it started. */
     @Nullable
     private Long started;
+
+    public PersonalQueue() {
+    }
+
+    /** Copies a queue, to see what a change would do. */
+    public PersonalQueue(PersonalQueue other) {
+        ids.addAll(other.ids);
+        started = other.started;
+    }
 
     /** The entries of the user, in the order they play. */
     public List<Long> ids() {
@@ -118,26 +117,22 @@ public final class PersonalQueue {
     /**
      * Follows an entry the user dragged inside the list of the app.
      *
-     * @param list     The entries of the app after the drag.
-     * @param current  The index of the playing entry after the drag, or -1.
-     * @param dragged  The entry the user dragged.
-     * @param boundary The side it was dropped on, used only if it is exactly between the two parts.
+     * <p>The title of the rest of the playlist is above the first entry that was not dragged. So an entry dropped right
+     * after the last one of the user is above that title: it is in the user's queue. If the queue is empty there is no
+     * title, and the entry only changes place in the playlist.
+     *
+     * @param list    The entries of the app after the drag.
+     * @param current The index of the playing entry after the drag, or -1.
+     * @param dragged The entry the user dragged.
      */
-    public Drag drag(List<Long> list, int current, long dragged, Boundary boundary) {
+    public Drag drag(List<Long> list, int current, long dragged) {
         int position = list.indexOf(dragged);
         if (position < 0) return Drag.STAYED;
 
         final boolean wasMine = ids.remove((Long) dragged);
         // How many entries of the user play before the dragged one, if it is still in their part.
         final int offset = position - current - 1;
-        final boolean isMine;
-        if (offset < 0 || offset > ids.size()) {
-            isMine = false;
-        } else if (offset < ids.size()) {
-            isMine = true;
-        } else {
-            isMine = boundary == Boundary.UNKNOWN ? wasMine : boundary == Boundary.ABOVE;
-        }
+        final boolean isMine = offset >= 0 && offset <= ids.size() && (wasMine || !ids.isEmpty());
 
         if (isMine) ids.add(offset, dragged);
         if (isMine == wasMine) return Drag.STAYED;

@@ -4,7 +4,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
-import io.github.jibrilfr.truequeue.extension.queue.PersonalQueue.Boundary;
 import io.github.jibrilfr.truequeue.extension.queue.QueueOrder.Move;
 
 import org.junit.Test;
@@ -124,19 +123,19 @@ public class QueueOrderTest {
                             int to = random.nextInt(expected.size());
                             expected.add(to, expected.remove(from));
                             list.add(current + 1 + to, list.remove(current + 1 + from));
-                            mine.drag(list, current, expected.get(to), Boundary.UNKNOWN);
+                            mine.drag(list, current, expected.get(to));
                         }
                     }
                     default -> { // Drag a playlist song into the user's songs.
                         int first = current + 1 + expected.size();
                         if (first < list.size() && !expected.isEmpty()) {
                             int from = first + random.nextInt(list.size() - first);
-                            int to = random.nextInt(expected.size());
+                            int to = random.nextInt(expected.size() + 1);
                             Long dragged = list.remove(from);
                             list.add(current + 1 + to, dragged);
                             expected.add(to, dragged);
                             assertEquals(where, PersonalQueue.Drag.JOINED,
-                                    mine.drag(list, current, dragged, Boundary.UNKNOWN));
+                                    mine.drag(list, current, dragged));
                         }
                     }
                 }

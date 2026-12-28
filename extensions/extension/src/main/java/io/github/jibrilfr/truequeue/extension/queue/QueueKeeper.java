@@ -5,16 +5,18 @@ import android.os.Looper;
 
 import androidx.annotation.Nullable;
 
+import java.lang.ref.Reference;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import io.github.jibrilfr.truequeue.extension.app.AppContext;
 import io.github.jibrilfr.truequeue.extension.app.Log;
-import io.github.jibrilfr.truequeue.extension.queue.PersonalQueue.Boundary;
+import io.github.jibrilfr.truequeue.extension.app.Messages;
 import io.github.jibrilfr.truequeue.extension.queue.PersonalQueue.Drag;
 
 /**
@@ -46,6 +48,11 @@ public final class QueueKeeper {
     /** The entries of the queue before the app adds some, or null when it is not adding any. */
     @Nullable
     private static Set<Long> idsBeforeAdding;
+    /** The entries of the user before they cleared the queue, to be able to undo it. */
+    private static final Map<Long, Object> CLEARED = new LinkedHashMap<>();
+    private static final Runnable FORGET_CLEARED = QueueKeeper::forgetCleared;
+    private static final long UNDO_MILLISECONDS = 6000;
+
     /** If the songs saved before the app closed were already looked for. */
     private static boolean restored;
 
@@ -179,13 +186,85 @@ public final class QueueKeeper {
             if (to < 0 || to >= items.length) return;
 
             long id = queue.truequeue_id(items[to]);
-            Drag result = MINE.drag(ids(items), queue.truequeue_current(), id, Boundary.UNKNOWN);
-            if (result == Drag.JOINED) ITEMS.put(id, items[to]);
+            Drag result = MINE.drag(ids(items), queue.truequeue_current(), id);
+            if (result == Drag.JOINED) {
+                ITEMS.put(id, items[to]);
+                Messages.show("added");
+            }
             Log.debug("Dragged to " + to + ": " + result + ", now " + MINE.size());
             changed();
         } catch (Exception ex) {
             Log.error("dragged failed", ex);
         }
+    }
+
+    /** Hook: the user moves an entry over another one, and did not drop it yet. */
+    public static void dragging(int list, ShownList shown, int to) {
+        try {
+            if (list != QueueAccess.QUEUE || !isActive()) return;
+            List<Long> ids = new ArrayList<>();
+            for (int index = 0; index < shown.truequeue_size(); index++) {
+                Object item = ((Reference<?>) shown.truequeue_get(index)).get();
+                if (item == null) return;
+                ids.add(queue.truequeue_id(item));
+            }
+            Object[] items = items();
+            int playing = queue.truequeue_current();
+            if (playing < 0 || playing >= items.length || to >= ids.size()) return;
+
+            int current = ids.indexOf(queue.truequeue_id(items[playing]));
+            PersonalQueue preview = new PersonalQueue(MINE);
+            preview.drag(ids, current, ids.get(to));
+            showSections(ids, current, preview);
+        } catch (Exception ex) {
+            Log.error("dragging failed", ex);
+        }
+    }
+
+    /** Removes the songs of the user from the queue. */
+    static void clear() {
+        if (!isActive()) return;
+        CLEARED.clear();
+        for (long id : MINE.ids()) CLEARED.put(id, ITEMS.get(id));
+        forget();
+
+        Object[] items = items();
+        for (int index = items.length - 1; index >= 0; index--) {
+            if (CLEARED.containsKey(queue.truequeue_id(items[index]))) {
+                queue.truequeue_remove(QueueAccess.QUEUE, index);
+            }
+        }
+        MAIN.removeCallbacks(FORGET_CLEARED);
+        MAIN.postDelayed(FORGET_CLEARED, UNDO_MILLISECONDS);
+        changed();
+    }
+
+    static void undoClear() {
+        ITEMS.putAll(CLEARED);
+        MINE.addFirst(CLEARED.keySet());
+        forgetCleared();
+    }
+
+    private static void forgetCleared() {
+        MAIN.removeCallbacks(FORGET_CLEARED);
+        CLEARED.clear();
+        changed();
+    }
+
+    /** @return The id of an entry, or null if the queue does not exist yet. */
+    @Nullable
+    static Long idOf(Object item) {
+        return queue == null || item == null ? null : queue.truequeue_id(item);
+    }
+
+    private static void showSections(List<Long> ids, int current, PersonalQueue mine) {
+        final int first = current + 1;
+        final int rest = first + mine.size();
+        final boolean canUndo = mine.isEmpty() && !CLEARED.isEmpty();
+        // The rest needs no title when it is alone.
+        final boolean showRest = rest < ids.size() && (!mine.isEmpty() || canUndo);
+        QueueSections.show(new QueueSections.Sections(
+                mine.isEmpty() ? null : ids.get(first), showRest ? ids.get(rest) : null, mine.size(), canUndo));
     }
 
     /**
@@ -235,6 +314,7 @@ public final class QueueKeeper {
             putBackMissing(items, current);
             moveIntoPlace();
             ITEMS.keySet().retainAll(MINE.ids());
+            showSections(ids(items()), queue.truequeue_current(), MINE);
             if (SavedQueue.save(AppContext.get(), videoIds())) {
                 MAIN.removeCallbacks(SAVE);
                 MAIN.postDelayed(SAVE, SAVE_DELAY_MILLISECONDS);

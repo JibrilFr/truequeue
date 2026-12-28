@@ -16,9 +16,10 @@ import io.github.jibrilfr.truequeue.patches.shared.Constants.COMPATIBILITY_YOUTU
 import io.github.jibrilfr.truequeue.patches.shared.EXTENSION
 import io.github.jibrilfr.truequeue.patches.shared.extensionPatch
 import io.github.jibrilfr.truequeue.patches.shared.invoke
+import io.github.jibrilfr.truequeue.patches.shared.textsPatch
 import io.github.jibrilfr.truequeue.patches.shared.wrap
 
-private const val KEEPER = "$EXTENSION/queue/QueueKeeper;"
+internal const val KEEPER = "$EXTENSION/queue/QueueKeeper;"
 private const val QUEUE_ACCESS = "$EXTENSION/queue/QueueAccess;"
 private const val QUEUE_SAVER = "$EXTENSION/queue/QueueSaver;"
 private const val QUEUE_LISTENER = "$EXTENSION/queue/QueueListener;"
@@ -32,7 +33,7 @@ val personalQueuePatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC)
 
-    dependsOn(extensionPatch)
+    dependsOn(extensionPatch, textsPatch)
 
     execute {
         addQueueAccess()
@@ -40,6 +41,7 @@ val personalQueuePatch = patch(
         hookUserActions()
         hookSaving()
         hookRestoration()
+        addQueueSections()
         QueueEditorConstructorFingerprint.method.callAtEnd("$KEEPER->created($QUEUE_ACCESS)V")
     }
 }
@@ -228,17 +230,18 @@ private fun hookUserActions() {
 
     DismissFingerprint.method.addInstructions(0, "invoke-static { }, $KEEPER->dismissed()V")
 
-    // Which of the two lists is shown.
-    val shownList = ShownListFingerprint.originalClassDef.fields.single { it.type == "I" }
     DropFingerprint.originalMethod.wrap("truequeue_drop") { callOriginal ->
         """
             $callOriginal
-            iget v0, p0, $shownList
+            iget v0, p0, ${shownListField()}
             invoke-static { v0, p2 }, $KEEPER->dragged(II)V
             return-void
         """
     }
 }
+
+/** Which of the two lists is shown: the queue, or the suggestions of autoplay. */
+internal fun shownListField() = ShownListFingerprint.originalClassDef.fields.single { it.type == "I" }
 
 /** Lets the extension save the queue as soon as the songs of the user change. */
 private fun hookSaving() {

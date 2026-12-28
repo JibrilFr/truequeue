@@ -4,7 +4,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import io.github.jibrilfr.truequeue.extension.queue.PersonalQueue.Boundary;
 import io.github.jibrilfr.truequeue.extension.queue.PersonalQueue.Drag;
 
 import org.junit.Test;
@@ -126,7 +125,7 @@ public class PersonalQueueTest {
     @Test
     public void draggingInsideTheQueueChangesItsOrderAndTheNextSongStillGoesLast() {
         queue.addLast(List.of(A, B));
-        assertEquals(Drag.STAYED, queue.drag(List.of(P, B, A, Q), 0, B, Boundary.UNKNOWN));
+        assertEquals(Drag.STAYED, queue.drag(List.of(P, B, A, Q), 0, B));
         assertEquals(List.of(B, A), queue.ids());
 
         queue.addLast(List.of(C));
@@ -136,56 +135,60 @@ public class PersonalQueueTest {
     @Test
     public void aPlaylistSongDraggedIntoTheQueueJoinsItWhereItWasDropped() {
         queue.addLast(List.of(A, B));
-        assertEquals(Drag.JOINED, queue.drag(List.of(P, A, R, B, Q, S), 0, R, Boundary.UNKNOWN));
+        assertEquals(Drag.JOINED, queue.drag(List.of(P, A, R, B, Q, S), 0, R));
         assertEquals(List.of(A, R, B), queue.ids());
     }
 
     @Test
     public void aSongDraggedIntoThePlaylistLeavesTheQueue() {
         queue.addLast(List.of(A, B));
-        assertEquals(Drag.LEFT, queue.drag(List.of(P, B, Q, A, R), 0, A, Boundary.UNKNOWN));
+        assertEquals(Drag.LEFT, queue.drag(List.of(P, B, Q, A, R), 0, A));
         assertEquals(List.of(B), queue.ids());
     }
 
     @Test
     public void draggingInsideThePlaylistChangesNothing() {
         queue.addLast(List.of(A));
-        assertEquals(Drag.STAYED, queue.drag(List.of(P, A, Q, S, R), 0, S, Boundary.UNKNOWN));
+        assertEquals(Drag.STAYED, queue.drag(List.of(P, A, Q, S, R), 0, S));
         assertEquals(List.of(A), queue.ids());
     }
 
     @Test
-    public void aDropBetweenTheTwoPartsDependsOnTheSide() {
+    public void aSongDroppedRightAfterTheLastOneOfTheQueueIsInTheQueue() {
         queue.addLast(List.of(A));
-        // R becomes the first song after the queue: it can be the last one of the queue or the first one of the rest.
-        List<Long> list = List.of(P, A, R, Q);
-        assertEquals(Drag.STAYED, queue.drag(list, 0, R, Boundary.UNKNOWN));
-        assertEquals(Drag.STAYED, queue.drag(list, 0, R, Boundary.BELOW));
-        assertEquals(Drag.JOINED, queue.drag(list, 0, R, Boundary.ABOVE));
+        assertEquals(Drag.JOINED, queue.drag(List.of(P, A, R, Q), 0, R));
         assertEquals(List.of(A, R), queue.ids());
 
-        assertEquals(Drag.STAYED, queue.drag(list, 0, R, Boundary.UNKNOWN));
-        assertEquals(Drag.LEFT, queue.drag(list, 0, R, Boundary.BELOW));
+        // It has to go below the first song of the playlist to leave.
+        assertEquals(Drag.STAYED, queue.drag(List.of(P, A, R, Q), 0, R));
+        assertEquals(Drag.LEFT, queue.drag(List.of(P, A, Q, R), 0, R));
         assertEquals(List.of(A), queue.ids());
     }
 
     @Test
-    public void aSongCanStartAnEmptyQueueWhenDroppedAboveTheRest() {
-        assertEquals(Drag.JOINED, queue.drag(List.of(P, R, Q), 0, R, Boundary.ABOVE));
-        assertEquals(List.of(R), queue.ids());
+    public void draggingThePlaylistDoesNotStartAQueue() {
+        assertEquals(Drag.STAYED, queue.drag(List.of(P, R, Q), 0, R));
+        assertTrue(queue.isEmpty());
+    }
+
+    @Test
+    public void theOnlySongOfTheQueueStaysWhenItDoesNotMove() {
+        queue.addLast(List.of(A));
+        assertEquals(Drag.STAYED, queue.drag(List.of(P, A, Q), 0, A));
+        assertEquals(List.of(A), queue.ids());
     }
 
     @Test
     public void draggingASongBeforeThePlayingOneRemovesItFromTheQueue() {
         queue.addLast(List.of(A, B));
-        assertEquals(Drag.LEFT, queue.drag(List.of(A, P, B, Q), 1, A, Boundary.UNKNOWN));
+        assertEquals(Drag.LEFT, queue.drag(List.of(A, P, B, Q), 1, A));
         assertEquals(List.of(B), queue.ids());
     }
 
     @Test
     public void draggingAnUnknownEntryChangesNothing() {
         queue.addLast(List.of(A));
-        assertEquals(Drag.STAYED, queue.drag(List.of(P, A), 0, 999, Boundary.ABOVE));
+        assertEquals(Drag.STAYED, queue.drag(List.of(P, A), 0, 999));
         assertEquals(List.of(A), queue.ids());
     }
 }

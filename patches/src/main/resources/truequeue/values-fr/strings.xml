@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="truequeue_section_mine">Dans ta file (%s)</string>
+    <string name="truequeue_section_rest">À suivre</string>
+    <string name="truequeue_section_rest_from">À suivre de : %s</string>
+    <string name="truequeue_clear">Effacer</string>
+    <string name="truequeue_cleared">File effacée</string>
+    <string name="truequeue_undo">Annuler</string>
+    <string name="truequeue_added">Ajouté à la file d\'attente</string>
+</resources>

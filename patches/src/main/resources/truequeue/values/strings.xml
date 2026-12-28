@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Title above the songs the user added to the queue. The number of songs. -->
+    <string name="truequeue_section_mine">In your queue (%s)</string>
+    <!-- Title above the songs that play after them. -->
+    <string name="truequeue_section_rest">Next up</string>
+    <!-- Same as above. The name of the playlist or album. -->
+    <string name="truequeue_section_rest_from">Next from: %s</string>
+    <!-- Button that removes the songs the user added to the queue. -->
+    <string name="truequeue_clear">Clear</string>
+    <!-- Shown for a few seconds after the button above, next to the one below. -->
+    <string name="truequeue_cleared">Queue cleared</string>
+    <!-- Button that puts the removed songs back in the queue. -->
+    <string name="truequeue_undo">Undo</string>
+    <!-- Message after a song was added to the queue by a gesture. -->
+    <string name="truequeue_added">Added to queue</string>
+</resources>
