@@ -8,7 +8,7 @@
 
 Patches for use with [Morphe](https://morphe.software), along with the official Morphe patches.
 
-<a href="https://morphe.software/add-source?github=JibrilFr/truequeue">
+<a href="https://morphe.software/add-source?github=JibrilFr/truequeue&name=TrueQueue">
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
 
@@ -51,9 +51,9 @@ Do not skip this step. Without Expert mode, Morphe uses only one source of patch
 
 ### 2. Add TrueQueue
 
-On your phone, tap this button, then confirm in Morphe:
+On your phone, tap this button. Morphe opens and asks to add this source: tap **Add**.
 
-<a href="https://morphe.software/add-source?github=JibrilFr/truequeue">
+<a href="https://morphe.software/add-source?github=JibrilFr/truequeue&name=TrueQueue">
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
 
@@ -70,7 +70,7 @@ Or by hand: open **Sources**, tap **+**, paste `https://github.com/JibrilFr/true
 ### 4. Patch and install
 
 1. Tap **Patch**. Morphe warns you that **multiple patch sources are selected**. This is expected: TrueQueue is made to
-   work with the official patches. Continue.
+   work with the official patches. Tap **Proceed anyway**.
 2. Tap **Install**. If your YouTube Music was already patched by Morphe on this phone, it is updated and keeps its data.
 
 > [!WARNING]
@@ -87,7 +87,7 @@ Swipe a few songs to the right, then open the queue: they are under *In your que
 
 In YouTube Music, open **your profile picture > Settings > Morphe > TrueQueue**.
 
-| Setting | What it does | At first |
+| Setting | What it does | Default |
 |---|---|---|
 | Personal queue | Turns the personal queue on or off | On |
 | Clear an old queue | How long without music before other music clears your queue: 30 minutes, 1, 2 or 12 hours, or never | 2 hours |
@@ -110,8 +110,8 @@ With a feature off, YouTube Music behaves as if its patch was not there.
 <details>
 <summary><b>Does it work with the official Morphe patches?</b></summary>
 
-Yes. It is made for that, and tested with all the default patches of Morphe Patches 2.8.0. It also works with only some of
-them.
+Yes. It is made for that, and tested with all the default patches of Morphe Patches 2.8.0. You can also turn some of them
+off.
 </details>
 
 <details>
