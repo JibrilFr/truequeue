@@ -45,7 +45,7 @@ patches, and TrueQueue is added next to them: **you keep both.**
 
 ### 1. Turn on Expert mode
 
-In Morphe, open **Settings**, and turn on **Expert mode** in the **Patching** section.
+In Morphe, open **Settings**, turn on **Expert mode** in the **Patching** section, and confirm with **Enable**.
 
 Do not skip this step. Without Expert mode, Morphe uses only one source of patches per app.
 
@@ -61,8 +61,9 @@ Or by hand: open **Sources**, tap **+**, paste `https://github.com/JibrilFr/true
 
 ### 3. Choose the patches
 
-1. On the home screen of Morphe, tap **YouTube Music**, and pick version **9.35.54**.
-2. Choose the original APK. Tap **Use saved copy** if Morphe offers it, or follow its steps to download it.
+1. On the home screen of Morphe, tap **YouTube Music**, and pick version **9.35.54**, marked *Recommended*.
+2. Morphe needs the original app, not patched. Tap **Use saved copy** if it is offered, or **Yes, help me find it** to
+   download it.
 3. The list of patches has **one tab per source**. Leave the official patches as they are, then open the TrueQueue tab and
    check that **Personal queue** and **Swipe to queue** are on.
 
