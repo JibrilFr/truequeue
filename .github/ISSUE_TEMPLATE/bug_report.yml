@@ -20,10 +20,17 @@ body:
         - Add images and videos if possible
     validations:
       required: true
+  - type: input
+    attributes:
+      label: Versions
+      description: TrueQueue, YouTube Music, Android, and the model of the phone.
+      placeholder: TrueQueue 1.0.0, YouTube Music 9.35.54, Android 16, Pixel 9
+    validations:
+      required: true
   - type: textarea
     attributes:
       label: Error logs
-      description: Exceptions can be captured by running `logcat | grep AndroidRuntime` in a shell.
+      description: Errors can be captured by running `adb logcat -s TrueQueue AndroidRuntime:E` on a computer.
       render: shell
   - type: textarea
     attributes:
