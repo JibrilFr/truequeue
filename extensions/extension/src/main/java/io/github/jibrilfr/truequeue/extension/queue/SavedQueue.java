@@ -75,11 +75,7 @@ final class SavedQueue {
         int count = 0;
         // The first songs may have played since they were saved.
         for (int skipped = 0; skipped < saved.size(); skipped++) {
-            int same = 0;
-            while (skipped + same < saved.size() && same < next.size()
-                    && saved.get(skipped + same).equals(next.get(same))) {
-                same++;
-            }
+            final int same = sameStart(saved.subList(skipped, saved.size()), next);
             if (same > count) {
                 first = skipped;
                 count = same;
@@ -87,5 +83,12 @@ final class SavedQueue {
         }
         if (count == 0) first = saved.indexOf(playing) + 1;
         return new Found(count, saved.subList(first + count, saved.size()));
+    }
+
+    /** @return How many songs are the same at the start of both lists. */
+    static int sameStart(List<String> songs, List<String> others) {
+        int same = 0;
+        while (same < songs.size() && same < others.size() && songs.get(same).equals(others.get(same))) same++;
+        return same;
     }
 }

@@ -11,6 +11,7 @@ import app.morphe.patcher.util.findInstructionIndicesReversedOrThrow
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import io.github.jibrilfr.truequeue.patches.shared.Constants.COMPATIBILITY_YOUTUBE_MUSIC
 import io.github.jibrilfr.truequeue.patches.shared.EXTENSION
@@ -21,6 +22,8 @@ import io.github.jibrilfr.truequeue.patches.shared.showSetting
 import io.github.jibrilfr.truequeue.patches.shared.wrap
 
 internal const val KEEPER = "$EXTENSION/queue/QueueKeeper;"
+private const val ABSENCE = "$EXTENSION/queue/Absence;"
+private const val QUEUE_SAVING = "$EXTENSION/queue/QueueSaving;"
 private const val QUEUE_ACCESS = "$EXTENSION/queue/QueueAccess;"
 private const val QUEUE_SAVER = "$EXTENSION/queue/QueueSaver;"
 private const val VERSIONED_ITEM = "$EXTENSION/queue/VersionedItem;"
@@ -45,6 +48,7 @@ val personalQueuePatch = patch(
         hookUserActions()
         hookSaving()
         hookRestoration()
+        followPlayback()
         addQueueSections()
         QueueEditorConstructorFingerprint.method.callAtEnd("$KEEPER->created($QUEUE_ACCESS)V")
     }
@@ -340,7 +344,7 @@ private fun hookSaving() {
             return-void
         """,
     )
-    QueueSaverConstructorFingerprint.method.callAtEnd("$KEEPER->saverCreated($QUEUE_SAVER)V")
+    QueueSaverConstructorFingerprint.method.callAtEnd("$QUEUE_SAVING->saverCreated($QUEUE_SAVER)V")
 }
 
 /** The queue of the server does not have the songs of the user in their order. */
@@ -350,9 +354,19 @@ private fun hookRestoration() {
     RestoreQueueFingerprint.method.addInstructions(
         savedAt.index + 1,
         """
-            invoke-static { v$register, v${register + 1} }, $KEEPER->savedQueueTime(J)J
+            invoke-static { v$register, v${register + 1} }, $QUEUE_SAVING->savedQueueTime(J)J
             move-result-wide v$register
         """,
+    )
+}
+
+/** Tells the extension when music plays, to know for how long the user was away. */
+private fun followPlayback() {
+    val setState = PlaybackStateFingerprint.instructionMatches.single()
+    val state = setState.getInstruction<FiveRegisterInstruction>().registerD
+    PlaybackStateFingerprint.method.addInstructions(
+        setState.index,
+        "invoke-static { v$state }, $ABSENCE->playbackState(Landroid/media/session/PlaybackState;)V",
     )
 }
 

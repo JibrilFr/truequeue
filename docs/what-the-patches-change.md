@@ -15,6 +15,7 @@ them. It remembers which entries of the list are yours, and moves them back afte
 | You add songs | Asks the server for them without telling which queue they are for. Otherwise, turning on shuffle would mix them with the playlist. |
 | Your songs change | Saves their ids, and asks the app to save its queue now. The app often waits for the next song, and forgets the last changes if it is closed before. |
 | The app opens | Uses the queue saved on this device instead of the one of the server, but only if it has songs of yours. Songs that are missing from it are added again. |
+| Music plays again after a long silence | Clears your songs if you chose other music, and keeps them if you go on with the same. |
 | Another device plays the music | Leaves the order of the queue alone. The songs that play there leave your queue. |
 
 The titles are drawn between the rows. They are not entries of the list, so the app does not know about them.
@@ -32,7 +33,7 @@ Only the rows that the app uses for music are asked, inside lists, and never the
 
 ## Data
 
-- **Saved on the device:** the ids of the songs in your queue, and the two settings.
+- **Saved on the device:** the ids of the songs in your queue, when music last played, and your settings.
 - **Sent:** the same request as the *Add to queue* button of the app, with less information. The app also sends it for songs
   that have to be added again when it opens.
 - **Logged:** errors, and nothing about songs. Counts and positions are logged only if you ask for it with

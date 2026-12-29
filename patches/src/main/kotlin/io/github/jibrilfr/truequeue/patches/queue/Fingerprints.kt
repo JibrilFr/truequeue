@@ -181,6 +181,15 @@ internal object QueueSaverConstructorFingerprint : Fingerprint(
     name = "<init>",
 )
 
+/** Tells Android what the player does. Other patches can do it too, without this class of the support library. */
+internal object PlaybackStateFingerprint : Fingerprint(
+    parameters = listOf("Landroid/support/v4/media/session/PlaybackStateCompat;"),
+    returnType = "V",
+    filters = listOf(
+        methodCall("Landroid/media/session/MediaSession;->setPlaybackState(Landroid/media/session/PlaybackState;)V"),
+    ),
+)
+
 /** Stores the queue, which is made of the list the user sees and of the suggestions of autoplay. */
 internal object QueueStoreFingerprint : Fingerprint(
     strings = listOf("Trying to call replaceQueueContents with an empty queue."),

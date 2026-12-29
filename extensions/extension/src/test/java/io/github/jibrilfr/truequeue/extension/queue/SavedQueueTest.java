@@ -38,6 +38,15 @@ public class SavedQueueTest {
     }
 
     @Test
+    public void theSameSongsAreCountedFromTheStart() {
+        assertEquals(2, SavedQueue.sameStart(SAVED, List.of("a", "b", "q")));
+        assertEquals(1, SavedQueue.sameStart(SAVED, List.of("a", "q", "b")));
+        assertEquals(1, SavedQueue.sameStart(SAVED, List.of("a")));
+        assertEquals("another place", 0, SavedQueue.sameStart(SAVED, List.of("b", "a")));
+        assertEquals(0, SavedQueue.sameStart(List.of(), SAVED));
+    }
+
+    @Test
     public void anEmptyQueueRestoresNothing() {
         assertEquals(new Found(0, List.of()), SavedQueue.find(List.of(), "p", List.of("a")));
     }

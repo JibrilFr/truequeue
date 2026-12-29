@@ -14,6 +14,7 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.WeakHashMap;
@@ -40,6 +41,19 @@ public final class QueueSections {
      */
     record Sections(@Nullable Long firstMine, @Nullable Long firstRest, int count, boolean canUndo) {
         static final Sections NONE = new Sections(null, null, 0, false);
+
+        /**
+         * @param next       The entries after the playing one, which start with the ones of the user.
+         * @param suggestion The first song that autoplay suggests after them, or null.
+         */
+        static Sections of(List<Long> next, int count, boolean canUndo, @Nullable Long suggestion) {
+            // The rest needs no title when it is alone.
+            if (count == 0 && !canUndo) return NONE;
+            Long firstRest = count < next.size() ? next.get(count) : null;
+            // The suggestions already have their own title.
+            if (firstRest == null && canUndo) firstRest = suggestion;
+            return new Sections(count == 0 ? null : next.get(0), firstRest, count, canUndo);
+        }
     }
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
