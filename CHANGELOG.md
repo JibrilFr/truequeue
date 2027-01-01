@@ -1,3 +1,9 @@
+## [1.2.0-dev.1](https://github.com/JibrilFr/truequeue/compare/v1.1.1-dev.1...v1.2.0-dev.1) (2027-01-01)
+
+### ✨ New Features
+
+* Add a shortcut to a playlist in the bottom bar ([c7adc10](https://github.com/JibrilFr/truequeue/commit/c7adc1099db0bfec78b7b562bce2cd0890694f36))
+
 ## [1.1.1-dev.1](https://github.com/JibrilFr/truequeue/compare/v1.1.0...v1.1.1-dev.1) (2027-01-01)
 
 ### 🐛 Bug Fixes
