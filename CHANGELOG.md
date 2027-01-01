@@ -1,3 +1,9 @@
+## [1.1.1-dev.1](https://github.com/JibrilFr/truequeue/compare/v1.1.0...v1.1.1-dev.1) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* Show the search button on more playlists ([4a69f17](https://github.com/JibrilFr/truequeue/commit/4a69f174b13f9189d569db7f54467036c5c7c7d4))
+
 ## [1.1.0](https://github.com/JibrilFr/truequeue/compare/v1.0.0...v1.1.0) (2026-12-31)
 
 ### ✨ New Features
