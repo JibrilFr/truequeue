@@ -55,8 +55,12 @@ public class PlaylistHeaderTest {
     }
 
     private static List<String> icons(byte[] data) {
+        return icons(data, HEADER);
+    }
+
+    private static List<String> icons(byte[] data, int[] path) {
         List<String> icons = new ArrayList<>();
-        for (Field field : Proto.fields(Proto.read(data, HEADER))) {
+        for (Field field : Proto.fields(Proto.read(data, path))) {
             if (field.number() != 7) continue;
             byte[] icon = Proto.read(field.content(), 1, 1);
             icons.add(icon == null ? "other" : new String(icon, StandardCharsets.UTF_8).split("_")[3]);
@@ -88,11 +92,42 @@ public class PlaylistHeaderTest {
         assertArrayEquals(COMMENTS_COMMAND, changed.moved().command());
     }
 
+    /** The server sends random numbers and checksums, which use all the bits of a number half of the time. */
+    @Test
+    public void hugeNumbersAroundTheButtonsAreAccepted() {
+        byte[] huge = {(byte) 0xB8, 0x17, -1, -1, -1, -1, -1, -1, -1, -1, -1, 1};
+        byte[] data = Proto.join(huge, download("PLabc"), SAVE, PLAY, SHARE, MENU, huge);
+        for (int index = HEADER.length - 1; index >= 0; index--) {
+            data = Proto.join(huge, Proto.message(HEADER[index], data), huge);
+        }
+        Changed changed = PlaylistHeader.addSearch(data, "Find");
+        assertEquals(List.of("other", "other", "play", "search", "overflow"), icons(changed.data()));
+    }
+
     @Test
     public void theSearchIsAddedWhenThereIsRoom() {
         Changed changed = PlaylistHeader.addSearch(page(download("LM"), PLAY, MENU), "Find");
         assertEquals(List.of("other", "play", "search", "overflow"), icons(changed.data()));
         assertNull(changed.moved());
+    }
+
+    @Test
+    public void theButtonsAreFoundWhereverTheyAre() {
+        byte[] header = Proto.join(download("PLabc"), SAVE, PLAY, SHARE, MENU);
+        for (int[] path : new int[][]{{1}, {9, 8}, {2, 153_515_154, 172_660_663, 4, 168_777_401, 5, 400_000_000, 3, 14}}) {
+            byte[] data = header;
+            for (int index = path.length - 1; index >= 0; index--) {
+                data = Proto.join(Proto.message(77, text("before")), Proto.message(path[index], data));
+            }
+            byte[] changed = PlaylistHeader.addSearch(data, "Find").data();
+            assertEquals(List.of("other", "other", "play", "search", "overflow"), icons(Proto.read(changed, path), new int[0]));
+        }
+        assertNotNull("right there", PlaylistHeader.addSearch(header, "Find"));
+    }
+
+    @Test
+    public void theOldFavoritesCanBeSearched() {
+        assertEquals("FLabc", PlaylistHeader.addSearch(page(download("FLabc"), SAVE, PLAY, SHARE, MENU), "Find").playlistId());
     }
 
     @Test
@@ -110,6 +145,8 @@ public class PlaylistHeaderTest {
         byte[] menu = button("yt_outline_experimental_overflow_vertical_vd_theme_24", "Action menu",
                 Proto.message(5, SearchCommand.of("RDabc")));
         assertNotNull(PlaylistHeader.addSearch(page(download("RDabc"), SAVE, PLAY, SHARE, menu), "Find"));
+        assertEquals("without a download", "RDabc",
+                PlaylistHeader.addSearch(page(SAVE, SAVE, PLAY, SHARE, menu), "Find").playlistId());
         assertNull(PlaylistHeader.addSearch(page(download("RDabc"), SAVE, PLAY, SHARE, MENU), "Find"));
     }
 

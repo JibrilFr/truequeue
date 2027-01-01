@@ -9,6 +9,7 @@ import java.util.Map;
 
 import io.github.jibrilfr.truequeue.extension.app.AppContext;
 import io.github.jibrilfr.truequeue.extension.app.AppResources;
+import io.github.jibrilfr.truequeue.extension.app.Diagnostic;
 import io.github.jibrilfr.truequeue.extension.app.Log;
 import io.github.jibrilfr.truequeue.extension.settings.Feature;
 
@@ -35,6 +36,7 @@ public final class SearchButton {
             // The app has this text in all its languages.
             String label = AppResources.textOfApp(context, "search_hint_find_on_this_page");
             PlaylistHeader.Changed changed = PlaylistHeader.addSearch(data, label);
+            Diagnostic.note("Last page", (changed == null ? "no search, " : "search, ") + HeaderReport.of(data));
             if (changed == null) return null;
             if (changed.moved() == null) {
                 MOVED.remove(changed.playlistId());

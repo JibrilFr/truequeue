@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Color;
 import android.preference.ListPreference;
+import android.preference.Preference;
 import android.preference.PreferenceFragment;
 import android.preference.PreferenceScreen;
 import android.preference.SwitchPreference;
@@ -12,7 +13,9 @@ import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 
 import io.github.jibrilfr.truequeue.extension.app.AppResources;
+import io.github.jibrilfr.truequeue.extension.app.Diagnostic;
 import io.github.jibrilfr.truequeue.extension.app.Log;
+import io.github.jibrilfr.truequeue.extension.app.Messages;
 import io.github.jibrilfr.truequeue.extension.queue.QueueKeeper;
 
 /** Adds the settings to those of Morphe, if its patches are used too. */
@@ -43,6 +46,7 @@ public final class SettingsScreen {
             if (hasSwipeToQueue()) addSwitch(screen, Feature.SWIPE_TO_QUEUE, "swipe_to_queue");
             if (hasSearchButton()) addSwitch(screen, Feature.PLAYLIST_SEARCH_BUTTON, "playlist_search_button");
             if (hasSearchKeyboard()) addSwitch(screen, Feature.KEEP_SEARCH_KEYBOARD, "keep_search_keyboard");
+            addDiagnostic(screen);
             main.addPreference(screen);
         } catch (Exception ex) {
             Log.error("add failed", ex);
@@ -61,6 +65,21 @@ public final class SettingsScreen {
         preference.setOnPreferenceChangeListener((changed, value) -> {
             feature.set(context, (boolean) value);
             if (feature == Feature.PERSONAL_QUEUE) QueueKeeper.turned((boolean) value);
+            return true;
+        });
+        screen.addPreference(preference);
+    }
+
+    private static void addDiagnostic(PreferenceScreen screen) {
+        Context context = screen.getContext();
+        Preference preference = new Preference(context);
+        preference.setKey("truequeue_diagnostic");
+        preference.setPersistent(false);
+        preference.setTitle(AppResources.text(context, "diagnostic"));
+        preference.setSummary(AppResources.text(context, "diagnostic_summary"));
+        preference.setOnPreferenceClickListener(clicked -> {
+            Diagnostic.copy(context);
+            Messages.show("diagnostic_copied");
             return true;
         });
         screen.addPreference(preference);

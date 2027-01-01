@@ -49,6 +49,8 @@ wait: a tap or a scroll of 48 dp closes the keyboard, a back gesture or a swipe 
 - **Saved on the device:** the ids of the songs in your queue, when music last played, and your settings.
 - **Sent:** the same request as the *Add to queue* button of the app, with less information. The app also sends it for songs
   that have to be added again when it opens.
+- **Copied if you ask for it:** *Copy a diagnostic* in the settings puts in your clipboard the versions and the shape of the last
+  page, to paste in a bug report. It has no name of a song, a playlist or a person.
 - **Logged:** errors, and nothing about songs. Counts and positions are logged only if you ask for it with
   `adb shell setprop log.tag.TrueQueue DEBUG`.
 
