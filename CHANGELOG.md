@@ -1,3 +1,9 @@
+## [1.2.0-dev.2](https://github.com/JibrilFr/truequeue/compare/v1.2.0-dev.1...v1.2.0-dev.2) (2027-01-01)
+
+### ✨ New Features
+
+* Open the downloaded playlist from the shortcut without a network ([55869bc](https://github.com/JibrilFr/truequeue/commit/55869bc8b297177cf3de81397a670fc9cb14473c))
+
 ## [1.2.0-dev.1](https://github.com/JibrilFr/truequeue/compare/v1.1.1-dev.1...v1.2.0-dev.1) (2027-01-01)
 
 ### ✨ New Features
