@@ -12,4 +12,13 @@ public interface BarAccess {
 
     /** Shows all the buttons again. */
     void truequeue_refresh();
+
+    /** Runs a command, as a tap on a button does. */
+    void truequeue_run(byte[] command);
+
+    /** The name of the page on the screen. */
+    String truequeue_page();
+
+    /** Closes the page on the screen. */
+    void truequeue_back();
 }

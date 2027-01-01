@@ -7,6 +7,7 @@ import app.morphe.patcher.methodCall
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resourceLiteral
 import app.morphe.patcher.string
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 
 private object BarControllerFingerprint : Fingerprint(
@@ -38,6 +39,26 @@ internal object ShowBarFingerprint : Fingerprint(
         resourceLiteral(ResourceType.LAYOUT, "image_with_text_tab"),
         methodCall(name = "getVisibility"),
     ),
+)
+
+private object PageStackFingerprint : Fingerprint(
+    name = "<clinit>",
+    strings = listOf("com/google/android/apps/youtube/music/util/BackStackUtil"),
+)
+
+/** The name of the page on the screen. */
+internal object CurrentPageFingerprint : Fingerprint(
+    classFingerprint = PageStackFingerprint,
+    parameters = listOf(),
+    returnType = "Ljava/lang/String;",
+)
+
+/** Closes the page on the screen. */
+internal object ClosePageFingerprint : Fingerprint(
+    classFingerprint = PageStackFingerprint,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    parameters = listOf(),
+    returnType = "V",
 )
 
 /** Shows the tab of a button, which has the id in the first parameter. The second one is the command of the button. */

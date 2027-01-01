@@ -33,6 +33,11 @@ record Page(String playlistId, String title, String coverUrl) {
     /** The data is a few levels deep, and never much deeper. */
     private static final int MAXIMUM_DEPTH = 20;
 
+    /** The app shows downloaded playlists that it cannot open as empty ones, which only have a title. */
+    boolean isEmpty() {
+        return playlistId.isEmpty();
+    }
+
     /**
      * @param header The data of the header of a page.
      * @return The page, or null if it is not a playlist or a mix.

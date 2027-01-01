@@ -1,14 +1,10 @@
 package io.github.jibrilfr.truequeue.patches.shortcut
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.addPatchInterface
-import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import io.github.jibrilfr.truequeue.patches.search.OpenMenuFingerprint
 import io.github.jibrilfr.truequeue.patches.search.ShowHeaderFingerprint
 import io.github.jibrilfr.truequeue.patches.shared.Constants.COMPATIBILITY_YOUTUBE_MUSIC
@@ -17,6 +13,7 @@ import io.github.jibrilfr.truequeue.patches.shared.RunCommandFingerprint
 import io.github.jibrilfr.truequeue.patches.shared.changeMessage
 import io.github.jibrilfr.truequeue.patches.shared.commandType
 import io.github.jibrilfr.truequeue.patches.shared.invoke
+import io.github.jibrilfr.truequeue.patches.shared.parseCommand
 import io.github.jibrilfr.truequeue.patches.shared.parseMessage
 import io.github.jibrilfr.truequeue.patches.shared.settingsPatch
 import io.github.jibrilfr.truequeue.patches.shared.showSetting
@@ -103,23 +100,52 @@ private fun addButton() {
 
 /** Opens the playlist over the current tab, as a tap on it does elsewhere. A tab only exists for the pages of the app. */
 private fun openPage() {
-    val run = OpenTabFingerprint.instructionMatches.last().methodReference
-    val router = OpenTabFingerprint.originalMethod.instructions
-        .filter { it.opcode == Opcode.IGET_OBJECT }
-        .map { (it as ReferenceInstruction).reference as FieldReference }
-        .first { it.type == run.definingClass }
     OpenTabFingerprint.method.addInstructions(
         0,
         """
-            invoke-static { p1 }, $SHORTCUT->isShortcut(Ljava/lang/String;)Z
+            invoke-static { p1 }, $SHORTCUT->open(Ljava/lang/String;)Z
             move-result t0
             if-eqz t0, :tab
-            iget-object t0, p0, $router
-            const/4 t1, 0x0
-            ${run.invoke} { t0, p2, t1 }, $run
             return-void
             :tab
             nop
+        """,
+    )
+
+    val bar = RefreshBarFingerprint.classDef
+    val run = OpenTabFingerprint.instructionMatches.last().methodReference
+    val router = bar.fields.single { it.type == run.definingClass }
+    bar.addPatchInterface(
+        BAR_ACCESS,
+        "truequeue_run",
+        """
+            ${parseCommand()}
+            iget-object v1, p0, $router
+            const/4 v2, 0x0
+            ${run.invoke} { v1, v0, v2 }, $run
+            return-void
+        """,
+    )
+
+    val currentPage = CurrentPageFingerprint.originalMethod
+    val pages = bar.fields.single { it.type == currentPage.definingClass }
+    bar.addPatchInterface(
+        BAR_ACCESS,
+        "truequeue_page",
+        """
+            iget-object v0, p0, $pages
+            invoke-virtual { v0 }, $currentPage
+            move-result-object v0
+            return-object v0
+        """,
+    )
+    bar.addPatchInterface(
+        BAR_ACCESS,
+        "truequeue_back",
+        """
+            iget-object v0, p0, $pages
+            invoke-virtual { v0 }, ${ClosePageFingerprint.originalMethod}
+            return-void
         """,
     )
 }

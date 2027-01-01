@@ -1,7 +1,10 @@
 package io.github.jibrilfr.truequeue.extension.shortcut;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import io.github.jibrilfr.truequeue.extension.commands.Proto;
 import io.github.jibrilfr.truequeue.extension.commands.Proto.Field;
@@ -81,6 +84,13 @@ public class ShortcutDataTest {
     }
 
     @Test
+    public void anEmptyPageHasNoPlaylist() {
+        byte[] title = Proto.message(1, text("Name"));
+        assertTrue(Page.of(header(title, download(""), MENU_BUTTON)).isEmpty());
+        assertFalse(Page.of(header(title, download("PLabc"), MENU_BUTTON)).isEmpty());
+    }
+
+    @Test
     public void otherHeadersAreNotPages() {
         byte[] title = Proto.message(1, text("Name"));
         assertNull("no playlist", Page.of(header(title, button("yt_fill_play", new byte[0]), MENU_BUTTON)));
@@ -125,12 +135,19 @@ public class ShortcutDataTest {
         assertNull(PlaylistCommands.shortcutOf(play("PLabc")));
         assertNull(PlaylistCommands.playlistOf(PlaylistCommands.shortcut("PLabc")));
         assertEquals("VLPLabc",
-                new String(Proto.read(PlaylistCommands.open("PLabc"), 48_687_626, 2), StandardCharsets.UTF_8));
+                new String(Proto.read(PlaylistCommands.open("PLabc", false), 48_687_626, 2), StandardCharsets.UTF_8));
+    }
+
+    @Test
+    public void thePageOfTheDownloadedSongsIsTheSameOneWithAMark() {
+        byte[] online = Proto.read(PlaylistCommands.open("PLabc", false), 48_687_626);
+        byte[] downloaded = Proto.read(PlaylistCommands.open("PLabc", true), 48_687_626);
+        assertArrayEquals(Proto.join(online, Proto.number(7, 1)), downloaded);
     }
 
     @Test
     public void theButtonCanBeReadAgain() {
-        byte[] data = BarButton.create("id", "Favoris", PlaylistCommands.open("PLabc"));
+        byte[] data = BarButton.create("id", "Favoris", PlaylistCommands.open("PLabc", false));
         assertEquals(new BarButton("id", "Favoris"), BarButton.of(data));
         assertNull(BarButton.of(new byte[0]));
     }
