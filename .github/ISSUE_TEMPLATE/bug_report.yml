@@ -29,6 +29,12 @@ body:
       required: true
   - type: textarea
     attributes:
+      label: Diagnostic
+      description: |
+        If a page has a problem, open it, then go to **Settings > Morphe > TrueQueue > Copy a diagnostic** and paste it here.
+        It has no name of a song or a playlist.
+  - type: textarea
+    attributes:
       label: Error logs
       description: Errors can be captured by running `adb logcat -s TrueQueue AndroidRuntime:E` on a computer.
       render: shell

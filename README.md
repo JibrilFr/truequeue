@@ -43,7 +43,14 @@ In YouTube Music, *Add to queue* puts a song at the very end, after the whole pl
 - **Going back closes the keyboard first**, and not the search you were typing. The keyboard also stays when you swipe a
   result to the queue, and closes when you scroll.
 
-TrueQueue only changes the queue and the search in playlists. It does not remove ads and does not unlock anything: that is
+### Playlist shortcut
+
+- **Your playlist in the bottom bar**, with its name and its picture. Open a playlist, then its menu, and choose *Put in the
+  bottom bar*.
+- **Choose its place** among the other buttons, in the settings.
+- **Without a network, or with a slow one**, it opens your downloads of this playlist, if you have them.
+
+TrueQueue only changes the queue, the search in playlists and the bottom bar. It does not remove ads and does not unlock anything: that is
 not its purpose.
 
 ## How to install
@@ -102,17 +109,19 @@ In YouTube Music, open **your profile picture > Settings > Morphe > TrueQueue**.
 | Swipe to queue | Turns the gesture on or off | On |
 | Search button in playlists | Turns the button on or off | On |
 | Keep the keyboard while searching | Turns this on or off | On |
+| Shortcut in the bottom bar | Shows or hides the button of your playlist | On |
+| Position of the shortcut | Which button it follows | Last |
 
 With a feature off, YouTube Music behaves as if its patch was not there.
 
 ## Patches
 
 <!-- PATCHES_START -->
-> **[v1.1.0](https://github.com/JibrilFr/truequeue/releases/tag/v1.1.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**4 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.2.0-dev.2](https://github.com/JibrilFr/truequeue/releases/tag/v1.2.0-dev.2)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**5 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**YouTube Music**](PATCHES.md#youtube-music-comgoogleandroidappsyoutubemusic) | 4 | `9.35.54` | [`com.google.android.apps.youtube.music`](https://play.google.com/store/apps/details?id=com.google.android.apps.youtube.music) |
+| 1 | [**YouTube Music**](PATCHES.md#youtube-music-comgoogleandroidappsyoutubemusic) | 5 | `9.35.54` | [`com.google.android.apps.youtube.music`](https://play.google.com/store/apps/details?id=com.google.android.apps.youtube.music) |
 <!-- PATCHES_END -->
 
 ## Questions

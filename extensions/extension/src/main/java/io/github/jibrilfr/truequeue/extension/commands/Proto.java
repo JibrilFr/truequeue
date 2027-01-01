@@ -6,7 +6,6 @@ import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.function.UnaryOperator;
 
 /**
  * Reads and writes the few protobuf fields that are needed. The classes of the messages in the app have names that
@@ -18,6 +17,8 @@ public final class Proto {
     private static final int FIXED_64 = 1;
     private static final int LENGTH_DELIMITED = 2;
     private static final int FIXED_32 = 5;
+
+    private static final int CUT = -1;
 
     private Proto() {
     }
@@ -71,7 +72,7 @@ public final class Proto {
             final long length;
             switch (type) {
                 case VARINT -> {
-                    if (readVarint(message, position) < 0) return null;
+                    readVarint(message, position);
                     length = 0;
                 }
                 case FIXED_64 -> length = 8;
@@ -81,7 +82,7 @@ public final class Proto {
                     return null;
                 }
             }
-            if (tag < 0 || !isAvailable(message, position[0], length)) return null;
+            if (position[0] == CUT || !isAvailable(message, position[0], length)) return null;
             final int end = position[0] + (int) length;
             byte[] content = type == LENGTH_DELIMITED ? Arrays.copyOfRange(message, position[0], end) : null;
             fields.add(new Field((int) (tag >>> 3), content, Arrays.copyOfRange(message, start, end)));
@@ -90,49 +91,46 @@ public final class Proto {
         return fields;
     }
 
+    /** @return If the data has these bytes anywhere. */
+    public static boolean contains(byte[] data, byte[] wanted) {
+        return indexOf(data, wanted, 0) >= 0;
+    }
+
+    /** @return Where the bytes are in the data, from this index, or -1. */
+    public static int indexOf(byte[] data, byte[] wanted, int from) {
+        for (int start = from; start <= data.length - wanted.length; start++) {
+            int same = 0;
+            while (same < wanted.length && data[start + same] == wanted[same]) same++;
+            if (same == wanted.length) return start;
+        }
+        return -1;
+    }
+
     public static byte[] message(List<Field> fields) {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         for (Field field : fields) output.write(field.bytes, 0, field.bytes.length);
         return output.toByteArray();
     }
 
-    /**
-     * Changes a message inside a message. Everything else stays the same.
-     *
-     * @param change Gets the content of the field, and gives the new one, or null to change nothing.
-     * @param path   The number of a field, then of a field inside it, and so on.
-     * @return The whole message once changed, or null if nothing changed.
-     */
-    @Nullable
-    public static byte[] edit(byte[] message, UnaryOperator<byte[]> change, int... path) {
-        if (path.length == 0) return change.apply(message);
-        List<Field> fields = fields(message);
-        if (fields == null) return null;
-        int[] rest = Arrays.copyOfRange(path, 1, path.length);
-        for (int index = 0; index < fields.size(); index++) {
-            Field field = fields.get(index);
-            if (field.number != path[0] || field.content == null) continue;
-            byte[] content = edit(field.content, change, rest);
-            if (content == null) return null;
-            fields.set(index, Field.of(field.number, content));
-            return message(fields);
-        }
-        return null;
-    }
-
     private static boolean isAvailable(byte[] message, int position, long length) {
         return length >= 0 && length <= message.length - position;
     }
 
-    /** @return The number, or -1 if it is cut. Negative numbers are not needed. */
+    /**
+     * Reads a number, that can use all the 64 bits.
+     *
+     * @param position Where the number starts. It becomes the end of the number, or {@link #CUT} if the number is not whole.
+     */
     private static long readVarint(byte[] message, int[] position) {
         long value = 0;
-        for (int shift = 0; shift < 63 && position[0] < message.length; shift += 7) {
+        if (position[0] == CUT) return value;
+        for (int shift = 0; shift < 64 && position[0] < message.length; shift += 7) {
             byte next = message[position[0]++];
             value |= (long) (next & 0x7F) << shift;
             if (next >= 0) return value;
         }
-        return -1;
+        position[0] = CUT;
+        return value;
     }
 
     public static byte[] message(int field, byte[] content) {

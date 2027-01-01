@@ -1,3 +1,21 @@
+## [1.2.0-dev.2](https://github.com/JibrilFr/truequeue/compare/v1.2.0-dev.1...v1.2.0-dev.2) (2027-01-01)
+
+### ✨ New Features
+
+* Open the downloaded playlist from the shortcut without a network ([55869bc](https://github.com/JibrilFr/truequeue/commit/55869bc8b297177cf3de81397a670fc9cb14473c))
+
+## [1.2.0-dev.1](https://github.com/JibrilFr/truequeue/compare/v1.1.1-dev.1...v1.2.0-dev.1) (2027-01-01)
+
+### ✨ New Features
+
+* Add a shortcut to a playlist in the bottom bar ([c7adc10](https://github.com/JibrilFr/truequeue/commit/c7adc1099db0bfec78b7b562bce2cd0890694f36))
+
+## [1.1.1-dev.1](https://github.com/JibrilFr/truequeue/compare/v1.1.0...v1.1.1-dev.1) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* Show the search button on more playlists ([4a69f17](https://github.com/JibrilFr/truequeue/commit/4a69f174b13f9189d569db7f54467036c5c7c7d4))
+
 ## [1.1.0](https://github.com/JibrilFr/truequeue/compare/v1.0.0...v1.1.0) (2026-12-31)
 
 ### ✨ New Features

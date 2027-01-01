@@ -53,6 +53,13 @@ public class QueueCommandsTest {
     }
 
     @Test
+    public void hugeNumbersInACommandAreAccepted() {
+        byte[] huge = {0x18, -1, -1, -1, -1, -1, -1, -1, -1, -1, 1};
+        byte[] command = Proto.join(huge, watch(Proto.join(huge, Proto.message(1, text("abcdefghijk")))));
+        assertEquals(SONG, QueueCommands.songOf(command));
+    }
+
+    @Test
     public void otherCommandsHaveNoSong() {
         assertNull("page", QueueCommands.songOf(Proto.message(BROWSE_ENDPOINT, Proto.message(1, text("MPREalbum")))));
         assertNull("playlist", QueueCommands.songOf(watch(Proto.message(2, text("PLplaylist")))));
