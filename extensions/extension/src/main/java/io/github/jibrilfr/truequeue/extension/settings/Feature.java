@@ -11,7 +11,8 @@ public enum Feature {
     PERSONAL_QUEUE("personal_queue_enabled"),
     SWIPE_TO_QUEUE("swipe_to_queue_enabled"),
     PLAYLIST_SEARCH_BUTTON("playlist_search_button_enabled"),
-    KEEP_SEARCH_KEYBOARD("keep_search_keyboard_enabled");
+    KEEP_SEARCH_KEYBOARD("keep_search_keyboard_enabled"),
+    PLAYLIST_SHORTCUT("playlist_shortcut_enabled");
 
     /** Never change it, or the users lose their choice. */
     private final String key;

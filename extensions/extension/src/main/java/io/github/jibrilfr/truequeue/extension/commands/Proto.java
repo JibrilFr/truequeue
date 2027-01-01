@@ -91,6 +91,21 @@ public final class Proto {
         return fields;
     }
 
+    /** @return If the data has these bytes anywhere. */
+    public static boolean contains(byte[] data, byte[] wanted) {
+        return indexOf(data, wanted, 0) >= 0;
+    }
+
+    /** @return Where the bytes are in the data, from this index, or -1. */
+    public static int indexOf(byte[] data, byte[] wanted, int from) {
+        for (int start = from; start <= data.length - wanted.length; start++) {
+            int same = 0;
+            while (same < wanted.length && data[start + same] == wanted[same]) same++;
+            if (same == wanted.length) return start;
+        }
+        return -1;
+    }
+
     public static byte[] message(List<Field> fields) {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         for (Field field : fields) output.write(field.bytes, 0, field.bytes.length);

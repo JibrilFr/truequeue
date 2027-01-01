@@ -74,7 +74,7 @@ final class PlaylistHeader {
 
         for (int index = 0; index < fields.size(); index++) {
             Field field = fields.get(index);
-            if (field.content() == null || indexOf(field.content(), MENU_ICON_BYTES, 0) < 0) continue;
+            if (field.content() == null || !Proto.contains(field.content(), MENU_ICON_BYTES)) continue;
             Changed inside = addSearch(field.content(), label, depth + 1);
             if (inside == null) continue;
             fields.set(index, Field.of(field.number(), inside.data));
@@ -170,15 +170,5 @@ final class PlaylistHeader {
     @Nullable
     private static String text(@Nullable byte[] text) {
         return text == null ? null : new String(text, StandardCharsets.UTF_8);
-    }
-
-    /** @return Where the bytes are in the data, from this index, or -1. */
-    static int indexOf(byte[] data, byte[] wanted, int from) {
-        for (int start = from; start <= data.length - wanted.length; start++) {
-            int same = 0;
-            while (same < wanted.length && data[start + same] == wanted[same]) same++;
-            if (same == wanted.length) return start;
-        }
-        return -1;
     }
 }

@@ -33,8 +33,8 @@ final class SearchCommand {
     static String findPlaylist(byte[] data) {
         // The command starts with its number, then the length of its content.
         byte[] start = Arrays.copyOf(Proto.message(FIND_IN_PLAYLIST_ENDPOINT, new byte[0]), 2);
-        for (int index = PlaylistHeader.indexOf(data, start, 0); index >= 0;
-                index = PlaylistHeader.indexOf(data, start, index + 1)) {
+        for (int index = Proto.indexOf(data, start, 0); index >= 0;
+                index = Proto.indexOf(data, start, index + 1)) {
             final int content = index + start.length + 1;
             if (content > data.length) return null;
             final int end = content + data[content - 1];

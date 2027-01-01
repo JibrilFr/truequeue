@@ -26,7 +26,7 @@ final class HeaderReport {
             Field next = null;
             int withIcons = 0;
             for (Field field : fields) {
-                if (field.content() == null || PlaylistHeader.indexOf(field.content(), ICON, 0) < 0) continue;
+                if (field.content() == null || Proto.indexOf(field.content(), ICON, 0) < 0) continue;
                 withIcons++;
                 if (next == null || field.content().length > next.content().length) next = field;
             }
@@ -52,7 +52,7 @@ final class HeaderReport {
     private static String describe(Field field) {
         if (field.content() == null) return String.valueOf(field.number());
         List<Field> parts = Proto.fields(field.content());
-        String inside = parts == null || PlaylistHeader.indexOf(field.content(), ICON, 0) < 0 ? "" : parts.stream()
+        String inside = parts == null || Proto.indexOf(field.content(), ICON, 0) < 0 ? "" : parts.stream()
                 .map(part -> part.number() + icon(part)).collect(Collectors.joining(",", "(", ")"));
         return field.number() + inside;
     }
@@ -61,7 +61,7 @@ final class HeaderReport {
     private static String icon(Field button) {
         byte[] icon = button.content() == null ? null : Proto.read(button.content(), 1);
         List<Field> parts = button.content() == null ? null : Proto.fields(button.content());
-        if (icon == null || parts == null || PlaylistHeader.indexOf(icon, ICON, 0) != 0) return "";
+        if (icon == null || parts == null || Proto.indexOf(icon, ICON, 0) != 0) return "";
         return parts.stream().map(part -> String.valueOf(part.number()))
                 .collect(Collectors.joining(".", "{" + new String(icon, StandardCharsets.UTF_8) + " ", "}"));
     }
