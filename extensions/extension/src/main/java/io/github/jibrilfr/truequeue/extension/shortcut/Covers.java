@@ -31,7 +31,7 @@ import io.github.jibrilfr.truequeue.extension.app.Log;
 final class Covers {
 
     /** The servers that have the pictures of the app. */
-    private static final List<String> HOSTS = List.of(".googleusercontent.com", ".ggpht.com", ".ytimg.com");
+    private static final List<String> HOSTS = List.of(".googleusercontent.com", ".ggpht.com", ".ytimg.com", ".gstatic.com");
     private static final String ANDROID_SECURITY = "AndroidOpenSSL";
     private static final String FILE_PREFIX = "truequeue_cover_";
     private static final int TIMEOUT_MS = 10_000;

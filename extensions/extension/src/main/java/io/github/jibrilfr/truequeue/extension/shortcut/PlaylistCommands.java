@@ -12,6 +12,8 @@ final class PlaylistCommands {
     /** Opens a page. */
     private static final int BROWSE_ENDPOINT = 48_687_626;
     private static final int BROWSE_ID = 2;
+    /** Shows what is downloaded, without asking the server. */
+    private static final int BROWSE_DOWNLOADED = 7;
     private static final String PLAYLIST_PAGE = "VL";
 
     /** Where the commands that play a playlist, search in it, or add it to the queue or to another one have its id. */
@@ -36,10 +38,10 @@ final class PlaylistCommands {
         return null;
     }
 
-    /** @return The command that opens the page of a playlist. */
-    static byte[] open(String playlistId) {
-        byte[] page = (PLAYLIST_PAGE + playlistId).getBytes(StandardCharsets.UTF_8);
-        return Proto.message(BROWSE_ENDPOINT, Proto.message(BROWSE_ID, page));
+    /** @return The command that opens the page of a playlist, or the one of its downloaded songs. */
+    static byte[] open(String playlistId, boolean downloaded) {
+        byte[] page = Proto.message(BROWSE_ID, (PLAYLIST_PAGE + playlistId).getBytes(StandardCharsets.UTF_8));
+        return Proto.message(BROWSE_ENDPOINT, downloaded ? Proto.join(page, Proto.number(BROWSE_DOWNLOADED, 1)) : page);
     }
 
     /** @return The command that puts a playlist in the bar, or removes it. */

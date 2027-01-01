@@ -48,6 +48,7 @@ In YouTube Music, *Add to queue* puts a song at the very end, after the whole pl
 - **Your playlist in the bottom bar**, with its name and its picture. Open a playlist, then its menu, and choose *Put in the
   bottom bar*.
 - **Choose its place** among the other buttons, in the settings.
+- **Without a network, or with a slow one**, it opens your downloads of this playlist, if you have them.
 
 TrueQueue only changes the queue, the search in playlists and the bottom bar. It does not remove ads and does not unlock anything: that is
 not its purpose.

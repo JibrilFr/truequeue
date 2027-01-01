@@ -34,6 +34,7 @@
     <string name="truequeue_shortcut_remove">Retirer de la barre du bas</string>
     <string name="truequeue_shortcut_added">« %s » est dans la barre du bas</string>
     <string name="truequeue_shortcut_removed">Retiré de la barre du bas</string>
+    <string name="truequeue_shortcut_slow">Réseau trop lent : version téléchargée</string>
     <string name="truequeue_shortcut_position">Position du raccourci</string>
     <string name="truequeue_shortcut_position_first">En premier</string>
     <string name="truequeue_shortcut_position_after">Après « %s »</string>

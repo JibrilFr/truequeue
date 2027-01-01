@@ -48,6 +48,8 @@
     <!-- %s is the name of the playlist. -->
     <string name="truequeue_shortcut_added">“%s” is in the bottom bar</string>
     <string name="truequeue_shortcut_removed">Removed from the bottom bar</string>
+    <!-- When the page of the playlist takes too long, and its downloaded songs are shown instead. -->
+    <string name="truequeue_shortcut_slow">Slow network: showing your downloads</string>
     <string name="truequeue_shortcut_position">Position of the shortcut</string>
     <string name="truequeue_shortcut_position_first">First</string>
     <!-- %s is the name of a button, such as Home. -->

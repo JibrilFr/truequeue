@@ -63,10 +63,17 @@ public final class Shortcut {
         try {
             if (!Feature.PLAYLIST_SHORTCUT.isOn()) return null;
             Page page = Page.of(data);
+            PageOpener.pageShown();
             Diagnostic.note("Shortcut", page == null ? "not a playlist"
                     : "playlist " + page.playlistId().substring(0, Math.min(2, page.playlistId().length()))
                             + (Covers.isAllowed(page.coverUrl()) ? " with a cover" : " without a cover"));
             if (page == null) return null;
+            if (page.isEmpty()) {
+                BarAccess access = bar.get();
+                Page saved = SavedPage.get(AppContext.get());
+                if (access != null && saved != null) PageOpener.emptyPageShown(access, saved.playlistId());
+                return null;
+            }
             PAGES.put(page.playlistId(), page);
             update(page);
         } catch (Exception ex) {
@@ -149,7 +156,7 @@ public final class Shortcut {
             Page page = context == null || !Feature.PLAYLIST_SHORTCUT.isOn() ? null : SavedPage.get(context);
             final boolean isThere = named.stream().anyMatch(button -> button.id().equals(ID));
             if (page != null && !isThere && !shown.isEmpty()) {
-                byte[] data = BarButton.create(ID, page.title(), PlaylistCommands.open(page.playlistId()));
+                byte[] data = BarButton.create(ID, page.title(), PlaylistCommands.open(page.playlistId(), false));
                 List<String> ids = named.stream().map(BarButton::id).collect(Collectors.toList());
                 final int place = BarButton.place(ids, Position.get(context));
                 shown.add(place, access.truequeue_button(data));
@@ -201,9 +208,22 @@ public final class Shortcut {
         }
     }
 
-    /** Hook: the user taps a button of the bar. The one of the shortcut opens a page, and is not a tab. */
-    public static boolean isShortcut(String id) {
-        return ID.equals(id);
+    /**
+     * Hook: the user taps a button of the bar.
+     *
+     * @return If it is the one of the shortcut, which opens a page and is not a tab.
+     */
+    public static boolean open(String id) {
+        if (!ID.equals(id)) return false;
+        try {
+            Context context = AppContext.get();
+            BarAccess access = bar.get();
+            Page page = context == null ? null : SavedPage.get(context);
+            if (access != null && page != null) PageOpener.open(context, access, page.playlistId());
+        } catch (Exception ex) {
+            Log.error("open failed", ex);
+        }
+        return true;
     }
 
     /** Shows the bar again after a change. */
@@ -242,14 +262,22 @@ public final class Shortcut {
         Context context = AppContext.get();
         Page saved = context == null ? null : SavedPage.get(context);
         if (saved == null || !saved.playlistId().equals(page.playlistId())) return;
-        if (!saved.equals(page)) SavedPage.set(context, page);
         WeakReference<View> reference = TABS.get(ID);
         View tab = reference == null ? null : reference.get();
-        if (tab == null) return;
-        if (tab.findViewById(AppResources.viewId(context, "text1")) instanceof TextView label) label.setText(page.title());
-        if (tab.findViewById(AppResources.viewId(context, "icon")) instanceof CoverView cover
-                && (!cover.hasCover() || !saved.coverUrl().equals(page.coverUrl()))) {
-            Covers.load(context, page.coverUrl(), cover::show);
+
+        if (!saved.title().equals(page.title())) {
+            SavedPage.set(context, new Page(page.playlistId(), page.title(), saved.coverUrl()));
+            if (tab != null && tab.findViewById(AppResources.viewId(context, "text1")) instanceof TextView label) {
+                label.setText(page.title());
+            }
         }
+
+        if (tab == null || !(tab.findViewById(AppResources.viewId(context, "icon")) instanceof CoverView cover)) return;
+        if (cover.hasCover() && saved.coverUrl().equals(page.coverUrl())) return;
+        Covers.load(context, page.coverUrl(), picture -> {
+            cover.show(picture);
+            // Only now, or the button would lose its picture without a network.
+            if (isInBar(context, page.playlistId())) SavedPage.set(context, page);
+        });
     }
 }

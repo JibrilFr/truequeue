@@ -53,6 +53,9 @@ saved as the button it follows, and not as a number, for the same reason.
 The app opens a tab for each button, which only exists for its own pages. The patch makes this button open the playlist as
 a normal page instead, so going back works as usual.
 
+Without a network, the button opens the page that the app has for downloaded playlists, if this one is downloaded. With a
+network, it opens the usual page, and replaces it with the other one if nothing is shown after 2 seconds.
+
 The app uses the views of the bar again when it changes. The patch resets them first, or a hidden button could hide another.
 
 ## Data
