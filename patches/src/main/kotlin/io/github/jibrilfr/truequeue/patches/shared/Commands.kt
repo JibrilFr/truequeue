@@ -44,7 +44,7 @@ private object ParseMessageFingerprint : Fingerprint(
 internal fun isMessage(type: String) = ParseMessageFingerprint.originalMethod.definingClass in supertypes(type)
 
 /** Reads a message from an array of bytes. The registers can be the same, except the one of the registry. */
-private fun parseMessage(type: String, bytes: String, result: String, registry: String): String {
+internal fun parseMessage(type: String, bytes: String, result: String, registry: String): String {
     val registryType = "Lcom/google/protobuf/ExtensionRegistryLite;"
     // Every class of messages keeps an empty one, which is needed to read others.
     val empty = classDefBy(type).staticFields.single { it.type == type }

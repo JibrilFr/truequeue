@@ -44,11 +44,24 @@ Only playlists are changed, since the app cannot search in an album. If the data
 The app closes the keyboard as soon as the results are touched, which is also how a back gesture starts. The patch makes it
 wait: a tap or a scroll of 48 dp closes the keyboard, a back gesture or a swipe to the side does not.
 
+## Playlist shortcut
+
+The bar at the bottom is made from a list of buttons. The patch adds one to this list once the app and the other patches are
+done with it, so the order and the hidden buttons of the official *Navigation bar* patch stay as they are. The position is
+saved as the button it follows, and not as a number, for the same reason.
+
+The app opens a tab for each button, which only exists for its own pages. The patch makes this button open the playlist as
+a normal page instead, so going back works as usual.
+
+The app uses the views of the bar again when it changes. The patch resets them first, or a hidden button could hide another.
+
 ## Data
 
-- **Saved on the device:** the ids of the songs in your queue, when music last played, and your settings.
+- **Saved on the device:** the ids of the songs in your queue, when music last played, your settings, and the id, the name and
+  the picture of the playlist in the bottom bar.
 - **Sent:** the same request as the *Add to queue* button of the app, with less information. The app also sends it for songs
   that have to be added again when it opens.
+- **Downloaded:** the picture of the playlist in the bottom bar, once, from the servers of Google that the app already uses.
 - **Copied if you ask for it:** *Copy a diagnostic* in the settings puts in your clipboard the versions and the shape of the last
   page, to paste in a bug report. It has no name of a song, a playlist or a person.
 - **Logged:** errors, and nothing about songs. Counts and positions are logged only if you ask for it with

@@ -27,6 +27,16 @@
     <string name="truequeue_playlist_search_button_summary">Affiche un bouton de recherche en haut des playlists. Il prend la place de « Partager » ou des commentaires, qui passent dans le menu.</string>
     <string name="truequeue_keep_search_keyboard">Garder le clavier en cherchant</string>
     <string name="truequeue_keep_search_keyboard_summary">Dans une playlist, le retour ferme d\'abord le clavier, et pas la recherche. Le clavier se ferme aussi quand tu fais défiler les résultats.</string>
+    <string name="truequeue_shortcut">Raccourci dans la barre du bas</string>
+    <string name="truequeue_shortcut_summary">Affiche un bouton vers ta playlist. Pour la choisir, ouvre une playlist, puis son menu, et « Mettre dans la barre du bas ».</string>
+    <string name="truequeue_shortcut_summary_playlist">Ouvre « %s ». Pour en choisir une autre, ouvre-la, puis son menu, et « Mettre dans la barre du bas ».</string>
+    <string name="truequeue_shortcut_add">Mettre dans la barre du bas</string>
+    <string name="truequeue_shortcut_remove">Retirer de la barre du bas</string>
+    <string name="truequeue_shortcut_added">« %s » est dans la barre du bas</string>
+    <string name="truequeue_shortcut_removed">Retiré de la barre du bas</string>
+    <string name="truequeue_shortcut_position">Position du raccourci</string>
+    <string name="truequeue_shortcut_position_first">En premier</string>
+    <string name="truequeue_shortcut_position_after">Après « %s »</string>
     <string name="truequeue_diagnostic">Copier un diagnostic</string>
     <string name="truequeue_diagnostic_summary">Si une page a un problème, ouvre-la, puis reviens ici et colle ce texte dans ton signalement. Il ne contient aucun nom de titre ou de playlist.</string>
     <string name="truequeue_diagnostic_copied">Diagnostic copié</string>

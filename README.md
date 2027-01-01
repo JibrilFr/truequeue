@@ -43,7 +43,13 @@ In YouTube Music, *Add to queue* puts a song at the very end, after the whole pl
 - **Going back closes the keyboard first**, and not the search you were typing. The keyboard also stays when you swipe a
   result to the queue, and closes when you scroll.
 
-TrueQueue only changes the queue and the search in playlists. It does not remove ads and does not unlock anything: that is
+### Playlist shortcut
+
+- **Your playlist in the bottom bar**, with its name and its picture. Open a playlist, then its menu, and choose *Put in the
+  bottom bar*.
+- **Choose its place** among the other buttons, in the settings.
+
+TrueQueue only changes the queue, the search in playlists and the bottom bar. It does not remove ads and does not unlock anything: that is
 not its purpose.
 
 ## How to install
@@ -102,6 +108,8 @@ In YouTube Music, open **your profile picture > Settings > Morphe > TrueQueue**.
 | Swipe to queue | Turns the gesture on or off | On |
 | Search button in playlists | Turns the button on or off | On |
 | Keep the keyboard while searching | Turns this on or off | On |
+| Shortcut in the bottom bar | Shows or hides the button of your playlist | On |
+| Position of the shortcut | Which button it follows | Last |
 
 With a feature off, YouTube Music behaves as if its patch was not there.
 
