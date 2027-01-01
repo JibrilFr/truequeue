@@ -38,4 +38,8 @@
     <string name="truequeue_playlist_search_button_summary">Shows a search button at the top of playlists. It takes the place of the “Share” or comments button, which goes in the menu.</string>
     <string name="truequeue_keep_search_keyboard">Keep the keyboard while searching</string>
     <string name="truequeue_keep_search_keyboard_summary">In a playlist, going back closes the keyboard first, and not the search. The keyboard also closes when you scroll the results.</string>
+    <!-- For bug reports. -->
+    <string name="truequeue_diagnostic">Copy a diagnostic</string>
+    <string name="truequeue_diagnostic_summary">If a page has a problem, open it, then come back here and paste this in your bug report. It has no name of a song or a playlist.</string>
+    <string name="truequeue_diagnostic_copied">Diagnostic copied</string>
 </resources>
